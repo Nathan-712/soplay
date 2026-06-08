@@ -1,0 +1,1965 @@
+<!DOCTYPE html>
+<html lang="en" class=""><head><script>window.livecodes = window.livecodes || {};</script><title>Soplay</title><meta name="title" content="Soplay"><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="./style.css"><script src="https://cdn.jsdelivr.net/npm/es-module-shims@1.10.0/dist/es-module-shims.js" async=""></script><script type="importmap">{
+  "imports": {}
+}</script></head><body>
+
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Soplay - Music Player</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        :root {
+            --bg-primary: #0a0a0a; --bg-secondary: #121212; --bg-tertiary: #1a1a1a;
+            --bg-card: #181818; --bg-hover: #282828; --bg-active: #333;
+            --accent: #1db954; --accent-hover: #1ed760; --accent-dark: #158a3e;
+            --text-primary: #fff; --text-secondary: #b3b3b3; --text-tertiary: #6a6a6a;
+            --border: #2a2a2a; --danger: #e74c3c; --warning: #f39c12; --radius: 8px;
+        }
+        body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg-primary); color: var(--text-primary); height: 100vh; overflow: hidden; display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; }
+        ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: var(--bg-active); border-radius: 3px; }
+        .app-container { display: flex; flex: 1; overflow: hidden; }
+        .sidebar { width: 260px; background: var(--bg-secondary); display: flex; flex-direction: column; border-right: 1px solid var(--border); flex-shrink: 0; transition: transform 0.3s ease; }
+        .sidebar-header { padding: 20px 18px 14px; display: flex; align-items: center; gap: 10px; }
+        .sidebar-header img { width: 36px; height: 36px; border-radius: 10px; }
+        .sidebar-header h1 { font-size: 18px; font-weight: 800; letter-spacing: -0.5px; color: var(--accent); }
+        .sidebar-nav { padding: 0 8px; }
+        .nav-item { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-radius: var(--radius); cursor: pointer; transition: 0.2s; color: var(--text-secondary); font-weight: 500; font-size: 13.5px; position: relative; }
+        .nav-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+        .nav-item.active { background: var(--bg-hover); color: var(--text-primary); }
+        .nav-item svg { width: 20px; height: 20px; flex-shrink: 0; }
+        .sidebar-divider { height: 1px; background: var(--border); margin: 10px 16px; }
+        .sidebar-section-title { padding: 6px 18px 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-tertiary); }
+        .playlist-list { flex: 1; overflow-y: auto; padding: 4px 8px; }
+        .playlist-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 6px; cursor: pointer; transition: 0.2s; position: relative; }
+        .playlist-item:hover { background: var(--bg-hover); }
+        .playlist-item.active { background: var(--bg-hover); }
+        .playlist-item-icon { width: 36px; height: 36px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; overflow: hidden; background: var(--bg-hover); }
+        .playlist-item-icon img { width: 100%; height: 100%; object-fit: cover; }
+        .playlist-item-info h4 { font-size: 12.5px; font-weight: 500; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px; }
+        .playlist-item-info p { font-size: 11px; color: var(--text-tertiary); }
+        .playlist-delete-btn { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--text-tertiary); cursor: pointer; padding: 4px; border-radius: 4px; opacity: 0; transition: 0.2s; display: flex; }
+        .playlist-item:hover .playlist-delete-btn { opacity: 1; }
+        .playlist-delete-btn:hover { color: var(--danger); }
+        .playlist-delete-btn svg { width: 14px; height: 14px; }
+        .sidebar-storage { padding: 14px 18px; border-top: 1px solid var(--border); }
+        .storage-bar { height: 4px; background: var(--bg-active); border-radius: 2px; overflow: hidden; margin-bottom: 6px; }
+        .storage-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-hover)); border-radius: 2px; transition: width 0.5s; }
+        .storage-text { font-size: 10px; color: var(--text-tertiary); font-weight: 500; }
+        .main-content { flex: 1; overflow-y: auto; position: relative; }
+        .main-header { position: sticky; top: 0; z-index: 100; padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; background: rgba(10,10,10,0.85); backdrop-filter: blur(20px); border-bottom: 1px solid rgba(255,255,255,0.04); }
+        .header-left { display: flex; align-items: center; gap: 12px; flex: 1; max-width: 500px; }
+        .search-container { position: relative; flex: 1; }
+        .search-container svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--text-tertiary); }
+        .search-input { width: 100%; padding: 9px 14px 9px 40px; background: var(--bg-tertiary); border: 1px solid var(--border); border-radius: 20px; color: var(--text-primary); font-size: 13px; font-family: inherit; outline: none; transition: 0.3s; }
+        .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(29,185,84,0.15); }
+        .search-input::placeholder { color: var(--text-tertiary); }
+        .filter-select { padding: 9px 12px; background: var(--bg-tertiary); border: 1px solid var(--border); border-radius: 20px; color: var(--text-primary); font-size: 12px; font-family: inherit; cursor: pointer; outline: none; min-width: 130px; }
+        .header-actions { display: flex; align-items: center; gap: 10px; }
+        .upload-btn { display: flex; align-items: center; gap: 7px; padding: 9px 18px; background: var(--accent); color: #000; border: none; border-radius: 20px; font-size: 12.5px; font-weight: 700; font-family: inherit; cursor: pointer; transition: 0.2s; }
+        .upload-btn:hover { background: var(--accent-hover); transform: scale(1.03); }
+        .upload-btn svg { width: 16px; height: 16px; }
+        .header-btn { width: 34px; height: 34px; border-radius: 50%; background: var(--bg-tertiary); border: 1px solid var(--border); color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+        .header-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+        .header-btn svg { width: 16px; height: 16px; }
+        .content-area { padding: 20px 28px 120px; }
+        .hero-section { padding: 32px 0; display: flex; align-items: flex-end; gap: 24px; margin-bottom: 28px; }
+        .hero-art { width: 190px; height: 190px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 56px; box-shadow: 0 8px 40px rgba(0,0,0,0.5); flex-shrink: 0; overflow: hidden; background: linear-gradient(135deg, var(--accent-dark), #0f0f0f); position: relative; }
+        .hero-art img { width: 100%; height: 100%; object-fit: cover; }
+        .hero-info h2 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-secondary); margin-bottom: 6px; }
+        .hero-info h1 { font-size: 42px; font-weight: 900; line-height: 1.05; margin-bottom: 12px; letter-spacing: -1px; }
+        .hero-info .track-count { font-size: 13px; color: var(--text-secondary); font-weight: 500; }
+        .action-buttons { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+        .play-all-btn { width: 52px; height: 52px; border-radius: 50%; background: var(--accent); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+        .play-all-btn:hover { background: var(--accent-hover); transform: scale(1.06); }
+        .play-all-btn svg { width: 22px; height: 22px; color: #000; margin-left: 2px; }
+        .action-btn { padding: 8px 16px; background: transparent; border: 1px solid var(--border); border-radius: 20px; color: var(--text-secondary); font-size: 12.5px; font-weight: 600; font-family: inherit; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 6px; }
+        .action-btn:hover { border-color: var(--text-secondary); color: var(--text-primary); }
+        .action-btn.danger:hover { border-color: var(--danger); color: var(--danger); }
+        .stats-bar { display: flex; gap: 20px; margin-bottom: 20px; }
+        .stat-item { display: flex; flex-direction: column; }
+        .stat-value { font-size: 20px; font-weight: 800; }
+        .stat-label { font-size: 11px; color: var(--text-tertiary); font-weight: 500; }
+        .track-list-header { display: grid; grid-template-columns: 40px 20px 1fr 1fr 60px 120px; padding: 0 16px 8px; border-bottom: 1px solid var(--border); margin-bottom: 6px; }
+        .track-list-header span { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.2px; color: var(--text-tertiary); }
+        .track-item { display: grid; grid-template-columns: 40px 20px 1fr 1fr 60px 120px; align-items: center; padding: 6px 16px; border-radius: 6px; transition: 0.15s; position: relative; cursor: default; }
+        .track-item:hover { background: var(--bg-hover); }
+        .track-item.playing { background: rgba(29,185,84,0.1); }
+        .track-item.playing .track-title { color: var(--accent); }
+        .track-item.playing .track-number { display: none; }
+        .track-item.playing .track-eq { display: flex !important; }
+        .track-number { font-size: 13px; color: var(--text-tertiary); text-align: center; font-variant-numeric: tabular-nums; }
+        .track-play-icon { display: none; align-items: center; justify-content: center; }
+        .track-item:hover .track-play-icon { display: flex; }
+        .track-item:hover .track-number { display: none; }
+        .track-play-icon svg { width: 14px; height: 14px; color: var(--text-primary); }
+        .track-eq { display: none; align-items: flex-end; justify-content: center; gap: 2px; height: 14px; }
+        .track-eq span { width: 2.5px; background: var(--accent); border-radius: 1px; animation: eqAnim 0.7s ease-in-out infinite alternate; }
+        .track-eq span:nth-child(1) { height: 6px; animation-delay: 0s; }
+        .track-eq span:nth-child(2) { height: 12px; animation-delay: 0.15s; }
+        .track-eq span:nth-child(3) { height: 4px; animation-delay: 0.3s; }
+        .track-eq span:nth-child(4) { height: 10px; animation-delay: 0.1s; }
+        @keyframes eqAnim { 0% { height: 3px; } 100% { height: 14px; } }
+        .track-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .track-thumb { width: 40px; height: 40px; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; overflow: hidden; background: var(--bg-hover); }
+        .track-thumb img { width: 100%; height: 100%; object-fit: cover; }
+        .track-details { min-width: 0; }
+        .track-title { font-size: 13.5px; font-weight: 500; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+        .track-artist { font-size: 11.5px; color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .track-album { font-size: 12.5px; color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .track-duration { font-size: 12.5px; color: var(--text-tertiary); text-align: right; font-variant-numeric: tabular-nums; }
+        .track-actions-wrap { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+        .track-act-btn { background: none; border: none; color: var(--text-tertiary); cursor: pointer; padding: 4px; border-radius: 4px; transition: 0.2s; display: flex; align-items: center; opacity: 0; }
+        .track-item:hover .track-act-btn { opacity: 1; }
+        .track-act-btn:hover { color: var(--text-primary); }
+        .track-act-btn.danger:hover { color: var(--danger); }
+        .track-act-btn svg { width: 16px; height: 16px; }
+        .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 80px 20px; text-align: center; }
+        .empty-state-icon { width: 110px; height: 110px; background: var(--bg-tertiary); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 44px; margin-bottom: 20px; }
+        .empty-state h2 { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+        .empty-state p { color: var(--text-secondary); font-size: 13px; margin-bottom: 20px; max-width: 380px; }
+        .empty-state .upload-btn { padding: 12px 28px; font-size: 14px; }
+        .player-bar { height: 80px; background: var(--bg-secondary); border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr 2fr 1fr; align-items: center; padding: 0 14px; position: relative; z-index: 200; }
+        .player-track-info { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .player-thumb { width: 50px; height: 50px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; overflow: hidden; background: var(--bg-hover); }
+        .player-thumb img { width: 100%; height: 100%; object-fit: cover; }
+        .player-thumb.spinning { animation: spinDisc 6s linear infinite; border-radius: 50%; }
+        @keyframes spinDisc { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .player-details { min-width: 0; }
+        .player-title { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+        .player-artist { font-size: 11px; color: var(--text-tertiary); }
+        .player-like-btn { background: none; border: none; color: var(--text-tertiary); cursor: pointer; padding: 6px; transition: 0.2s; display: flex; }
+        .player-like-btn:hover { color: var(--text-primary); }
+        .player-like-btn.liked { color: var(--accent); }
+        .player-like-btn svg { width: 17px; height: 17px; }
+        .player-controls { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+        .control-buttons { display: flex; align-items: center; gap: 14px; }
+        .ctrl-btn { background: none; border: none; color: var(--text-secondary); cursor: pointer; padding: 5px; border-radius: 50%; transition: 0.2s; display: flex; align-items: center; justify-content: center; }
+        .ctrl-btn:hover { color: var(--text-primary); transform: scale(1.12); }
+        .ctrl-btn.active { color: var(--accent); }
+        .ctrl-btn svg { width: 18px; height: 18px; }
+        .play-pause-btn { width: 34px; height: 34px; background: var(--text-primary); border: none; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+        .play-pause-btn:hover { transform: scale(1.1); }
+        .play-pause-btn svg { width: 16px; height: 16px; color: #000; }
+        .progress-container { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 560px; }
+        .progress-time { font-size: 10.5px; color: var(--text-tertiary); min-width: 36px; text-align: center; font-variant-numeric: tabular-nums; }
+        .progress-bar-wrapper { flex: 1; height: 4px; background: var(--bg-active); border-radius: 2px; cursor: pointer; position: relative; }
+        .progress-bar-wrapper:hover { height: 6px; }
+        .progress-bar-fill { height: 100%; background: var(--text-primary); border-radius: 2px; position: relative; max-width: 100%; pointer-events: none; }
+        .progress-bar-wrapper:hover .progress-bar-fill { background: var(--accent); }
+        .player-extra { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+        .volume-container { display: flex; align-items: center; gap: 6px; }
+        .volume-slider-wrapper { width: 90px; height: 4px; background: var(--bg-active); border-radius: 2px; cursor: pointer; position: relative; }
+        .volume-slider-wrapper:hover { height: 6px; }
+        .volume-slider-fill { height: 100%; background: var(--text-primary); border-radius: 2px; width: 70%; position: relative; pointer-events: none; }
+        .volume-slider-wrapper:hover .volume-slider-fill { background: var(--accent); }
+        .queue-panel { position: fixed; top: 0; right: -380px; width: 380px; height: calc(100vh - 80px); background: var(--bg-tertiary); border-left: 1px solid var(--border); z-index: 150; transition: right 0.3s ease; display: flex; flex-direction: column; box-shadow: -10px 0 40px rgba(0,0,0,0.5); }
+        .queue-panel.open { right: 0; }
+        .q-header { padding: 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .q-header h3 { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+        .q-close { background: none; border: none; color: var(--text-tertiary); cursor: pointer; font-size: 18px; padding: 4px; border-radius: 50%; transition: 0.2s; }
+        .q-close:hover { background: var(--bg-hover); color: var(--text-primary); }
+        .q-body { flex: 1; overflow-y: auto; padding: 12px; }
+        .q-section { margin-bottom: 16px; }
+        .q-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--text-tertiary); padding: 4px 0 8px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+        .q-item { display: flex; align-items: center; gap: 10px; padding: 8px; background: var(--bg-secondary); border-radius: 6px; margin-bottom: 4px; cursor: pointer; transition: 0.15s; }
+        .q-item:hover { background: var(--bg-hover); }
+        .q-item.active { background: var(--accent); color: #000; }
+        .q-info { flex: 1; min-width: 0; }
+        .q-name { font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .q-artist { font-size: 10px; color: var(--text-tertiary); }
+        .q-remove { background: none; border: none; color: var(--text-tertiary); cursor: pointer; padding: 4px; opacity: 0; transition: 0.2s; }
+        .q-item:hover .q-remove { opacity: 1; }
+        .q-remove:hover { color: var(--danger); }
+        .q-empty { text-align: center; color: var(--text-tertiary); padding: 40px 0; font-size: 13px; }
+        .q-clear { margin-top: 8px; width: 100%; padding: 8px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 6px; color: var(--text-secondary); font-size: 11px; cursor: pointer; transition: 0.2s; }
+        .q-clear:hover { background: var(--bg-hover); color: var(--text-primary); }
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(10px); z-index: 1000; align-items: center; justify-content: center; }
+        .modal-overlay.active { display: flex; }
+        .modal { background: var(--bg-tertiary); border-radius: 16px; width: 92%; max-width: 540px; max-height: 80vh; overflow-y: auto; box-shadow: 0 24px 64px rgba(0,0,0,0.6); animation: modalIn 0.25s ease; }
+        @keyframes modalIn { from { opacity: 0; transform: scale(0.96) translateY(16px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+        .modal-header { padding: 22px 22px 0; display: flex; align-items: center; justify-content: space-between; }
+        .modal-header h2 { font-size: 20px; font-weight: 700; }
+        .modal-close { width: 30px; height: 30px; background: var(--bg-hover); border: none; border-radius: 50%; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; transition: 0.2s; }
+        .modal-close:hover { background: var(--bg-active); color: var(--text-primary); }
+        .modal-body { padding: 20px 22px; }
+        .upload-zone { border: 2px dashed var(--border); border-radius: 12px; padding: 36px 16px; text-align: center; cursor: pointer; transition: 0.3s; margin-bottom: 16px; }
+        .upload-zone:hover, .upload-zone.dragover { border-color: var(--accent); background: rgba(29,185,84,0.05); }
+        .upload-zone-icon { font-size: 42px; margin-bottom: 10px; }
+        .upload-zone h3 { font-size: 15px; margin-bottom: 4px; }
+        .upload-zone p { font-size: 12px; color: var(--text-tertiary); }
+        .upload-formats { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 10px; }
+        .format-tag { padding: 2px 8px; background: var(--bg-hover); border-radius: 10px; font-size: 10px; font-weight: 600; color: var(--text-secondary); }
+        .upload-file-list { max-height: 180px; overflow-y: auto; }
+        .upload-file-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; background: var(--bg-secondary); border-radius: 6px; margin-bottom: 4px; }
+        .upload-file-item-info { display: flex; align-items: center; gap: 8px; min-width: 0; }
+        .upload-file-item-info span:first-child { font-size: 16px; }
+        .upload-file-item-name { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .upload-file-item-size { font-size: 10px; color: var(--text-tertiary); }
+        .upload-file-remove { background: none; border: none; color: var(--text-tertiary); cursor: pointer; font-size: 14px; padding: 2px; border-radius: 4px; transition: 0.2s; }
+        .upload-file-remove:hover { color: var(--danger); }
+        .upload-submit { width: 100%; padding: 13px; background: var(--accent); color: #000; border: none; border-radius: 22px; font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer; transition: 0.2s; margin-top: 10px; }
+        .upload-submit:hover { background: var(--accent-hover); }
+        .upload-submit:disabled { background: var(--bg-active); color: var(--text-tertiary); cursor: not-allowed; }
+        .upload-progress { display: none; padding: 10px; background: var(--bg-secondary); border-radius: 8px; margin-top: 10px; }
+        .upload-progress.active { display: block; }
+        .upload-progress-bar { height: 4px; background: var(--bg-active); border-radius: 2px; overflow: hidden; }
+        .upload-progress-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.3s; }
+        .upload-progress-text { font-size: 11px; color: var(--text-secondary); margin-top: 4px; text-align: center; }
+        .upload-step-info { font-size: 11px; color: var(--accent); margin-top: 6px; text-align: center; font-weight: 600; }
+        .alert-box { background: rgba(243, 156, 18, 0.1); border: 1px solid var(--warning); border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; display: flex; align-items: flex-start; gap: 12px; }
+        .alert-box-icon { font-size: 20px; flex-shrink: 0; }
+        .alert-box-content { flex: 1; }
+        .alert-box-title { font-size: 13px; font-weight: 600; color: var(--warning); margin-bottom: 4px; }
+        .alert-box-text { font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
+        .alert-box-text strong { color: var(--text-primary); }
+        .img-upload-area { display: flex; align-items: center; gap: 12px; margin-top: 15px; padding: 12px; background: var(--bg-secondary); border-radius: 8px; border: 1px solid var(--border); }
+        .img-preview { width: 50px; height: 50px; border-radius: 8px; background: var(--bg-active); overflow: hidden; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+        .img-preview img { width: 100%; height: 100%; object-fit: cover; }
+        .img-upload-btn { padding: 6px 12px; background: var(--bg-tertiary); border: 1px solid var(--border); border-radius: 6px; color: var(--text-secondary); font-size: 11px; cursor: pointer; transition: 0.2s; }
+        .img-upload-btn:hover { border-color: var(--text-secondary); color: var(--text-primary); }
+        .new-playlist-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); z-index: 1000; align-items: center; justify-content: center; }
+        .new-playlist-modal.active { display: flex; }
+        .new-playlist-box { background: var(--bg-tertiary); border-radius: 14px; padding: 24px; width: 90%; max-width: 400px; box-shadow: 0 20px 60px rgba(0,0,0,0.5); animation: modalIn 0.25s ease; }
+        .new-playlist-box h3 { font-size: 18px; font-weight: 700; margin-bottom: 16px; }
+        .new-playlist-input { width: 100%; padding: 10px 14px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 8px; color: var(--text-primary); font-size: 14px; font-family: inherit; outline: none; margin-bottom: 14px; }
+        .new-playlist-input:focus { border-color: var(--accent); }
+        .new-playlist-actions { display: flex; gap: 8px; justify-content: flex-end; }
+        .np-btn { padding: 8px 18px; border-radius: 18px; font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; border: none; transition: 0.2s; }
+        .np-btn.cancel { background: var(--bg-hover); color: var(--text-secondary); }
+        .np-btn.cancel:hover { background: var(--bg-active); }
+        .np-btn.confirm { background: var(--accent); color: #000; }
+        .np-btn.confirm:hover { background: var(--accent-hover); }
+        .rename-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); z-index: 1000; align-items: center; justify-content: center; }
+        .rename-modal.active { display: flex; }
+        .rename-box { background: var(--bg-tertiary); border-radius: 14px; padding: 24px; width: 90%; max-width: 440px; box-shadow: 0 20px 60px rgba(0,0,0,0.5); animation: modalIn 0.25s ease; }
+        .rename-box h3 { font-size: 18px; font-weight: 700; margin-bottom: 16px; }
+        .rename-group { margin-bottom: 12px; }
+        .rename-group label { display: block; font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+        .rename-group input { width: 100%; padding: 10px 14px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 8px; color: var(--text-primary); font-size: 14px; font-family: inherit; outline: none; }
+        .rename-group input:focus { border-color: var(--accent); }
+        .rename-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
+        .toast-container { position: fixed; bottom: 100px; right: 20px; z-index: 2000; display: flex; flex-direction: column; gap: 6px; }
+        .toast { padding: 10px 16px; background: var(--bg-tertiary); border: 1px solid var(--border); border-radius: 8px; font-size: 12px; font-weight: 500; box-shadow: 0 6px 20px rgba(0,0,0,0.4); animation: toastIn 0.25s ease, toastOut 0.25s ease 2.5s forwards; display: flex; align-items: center; gap: 8px; }
+        @keyframes toastIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes toastOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(30px); } }
+        .context-menu { display: none; position: fixed; background: var(--bg-tertiary); border: 1px solid var(--border); border-radius: 8px; padding: 5px; min-width: 170px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); z-index: 3000; }
+        .context-menu.active { display: block; }
+        .context-menu-item { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; color: var(--text-secondary); transition: 0.15s; }
+        .context-menu-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+        .context-menu-item.danger:hover { color: var(--danger); }
+        .context-menu-divider { height: 1px; background: var(--border); margin: 3px 0; }
+        .playlist-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(5px); z-index: 3000; align-items: center; justify-content: center; }
+        .playlist-modal-overlay.active { display: flex; }
+        .playlist-modal { background: var(--bg-tertiary); border-radius: 16px; width: 90%; max-width: 500px; max-height: 70vh; overflow: hidden; box-shadow: 0 24px 64px rgba(0,0,0,0.6); animation: modalIn 0.25s ease; }
+        .playlist-modal-header { padding: 20px 22px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+        .playlist-modal-header h2 { font-size: 18px; font-weight: 700; }
+        .playlist-modal-close { background: var(--bg-hover); border: none; border-radius: 50%; width: 32px; height: 32px; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+        .playlist-modal-close:hover { background: var(--bg-active); color: var(--text-primary); }
+        .playlist-modal-body { padding: 16px; overflow-y: auto; max-height: 50vh; }
+        .playlist-option { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 8px; cursor: pointer; transition: 0.15s; margin-bottom: 4px; }
+        .playlist-option:hover { background: var(--bg-hover); }
+        .playlist-option-icon { width: 40px; height: 40px; border-radius: 6px; background: var(--bg-hover); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+        .playlist-option-icon img { width: 100%; height: 100%; object-fit: cover; border-radius: 6px; }
+        .playlist-option-info { flex: 1; min-width: 0; }
+        .playlist-option-name { font-size: 13px; font-weight: 500; color: var(--text-primary); margin-bottom: 2px; }
+        .playlist-option-count { font-size: 11px; color: var(--text-tertiary); }
+        .playlist-empty { text-align: center; padding: 40px 20px; color: var(--text-tertiary); }
+        .playlist-empty-icon { font-size: 48px; margin-bottom: 12px; }
+        .playlist-empty-text { font-size: 13px; }
+        .playlist-create-new { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+        .playlist-create-btn { width: 100%; padding: 12px; background: var(--bg-hover); border: 1px dashed var(--border); border-radius: 8px; color: var(--text-secondary); font-size: 13px; font-weight: 500; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .playlist-create-btn:hover { background: var(--bg-active); border-color: var(--text-secondary); color: var(--text-primary); }
+        
+        /* Settings Modal Specific */
+        .settings-card { padding: 15px; background: var(--bg-secondary); border-radius: 8px; border: 1px solid var(--border); margin-bottom: 12px; }
+        .settings-card h3 { font-size: 14px; margin-bottom: 8px; }
+        .settings-card p { font-size: 12px; color: var(--text-secondary); margin-bottom: 10px; line-height: 1.4; }
+        
+        /* ============================================
+           📱 MOBILE OPTIMIZATION
+           ============================================ */
+        @media (max-width: 768px) {
+            /* Sidebar mobile - slide in */
+            .sidebar { 
+                position: fixed;
+                top: 0;
+                left: -280px;
+                width: 280px;
+                height: 100vh;
+                z-index: 1000;
+                box-shadow: 4px 0 20px rgba(0,0,0,0.5);
+            }
+            .sidebar.mobile-open {
+                left: 0;
+            }
+            
+            /* Mobile menu button */
+            .mobile-menu-btn {
+                display: flex !important;
+                align-items: center;
+                justify-content: center;
+                width: 36px;
+                height: 36px;
+                border-radius: 50%;
+                background: var(--bg-tertiary);
+                border: 1px solid var(--border);
+                color: var(--text-secondary);
+                cursor: pointer;
+                margin-right: 8px;
+            }
+            
+            /* Mobile overlay */
+            .mobile-overlay {
+                display: none;
+                position: fixed;
+                inset: 0;
+                background: rgba(0,0,0,0.6);
+                z-index: 999;
+            }
+            .mobile-overlay.active {
+                display: block;
+            }
+            
+            /* Main content full width */
+            .main-content {
+                width: 100%;
+            }
+            
+            /* Header mobile */
+            .main-header { 
+                padding: 10px 14px; 
+                flex-wrap: wrap; 
+                gap: 10px; 
+            }
+            .header-left { 
+                max-width: 100%; 
+                flex: 1 1 100%; 
+                display: flex;
+                gap: 8px;
+                align-items: center;
+            }
+            .search-container {
+                flex: 1;
+            }
+            .search-input {
+                font-size: 14px;
+                padding: 10px 14px 10px 38px;
+            }
+            .filter-select {
+                min-width: 100px;
+                font-size: 12px;
+                padding: 10px 8px;
+            }
+            .header-actions {
+                gap: 6px;
+                flex-wrap: wrap;
+            }
+            .upload-btn {
+                padding: 8px 14px;
+                font-size: 12px;
+            }
+            .upload-btn span {
+                display: none;
+            }
+            .upload-btn svg {
+                margin: 0;
+            }
+            .header-btn {
+                width: 36px;
+                height: 36px;
+            }
+            
+            /* Content area */
+            .content-area { 
+                padding: 14px 12px 100px; 
+            }
+            
+            /* Hero section mobile */
+            .hero-section { 
+                flex-direction: column; 
+                align-items: center; 
+                text-align: center; 
+                padding: 20px 0;
+                gap: 16px;
+            }
+            .hero-art { 
+                width: 140px; 
+                height: 140px; 
+            }
+            .hero-info h1 { 
+                font-size: 24px; 
+                margin-bottom: 8px;
+            }
+            .hero-info h2 {
+                font-size: 10px;
+            }
+            .hero-info .track-count {
+                font-size: 12px;
+            }
+            
+            /* Action buttons mobile */
+            .action-buttons {
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 10px;
+            }
+            .play-all-btn {
+                width: 48px;
+                height: 48px;
+            }
+            .play-all-btn svg {
+                width: 20px;
+                height: 20px;
+            }
+            .action-btn {
+                padding: 8px 14px;
+                font-size: 12px;
+            }
+            
+            /* Stats bar mobile */
+            .stats-bar {
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 16px;
+            }
+            .stat-item {
+                text-align: center;
+            }
+            .stat-value {
+                font-size: 18px;
+            }
+            .stat-label {
+                font-size: 10px;
+            }
+            
+            /* Track list mobile */
+            .track-list-header {
+                display: none;
+            }
+            .track-item { 
+                grid-template-columns: 36px 1fr 40px; 
+                padding: 10px 8px;
+                gap: 8px;
+            }
+            .track-number {
+                font-size: 12px;
+            }
+            .track-info {
+                gap: 8px;
+                min-width: 0;
+            }
+            .track-thumb {
+                width: 36px;
+                height: 36px;
+            }
+            .track-title {
+                font-size: 13px;
+            }
+            .track-artist {
+                font-size: 11px;
+            }
+            .track-album {
+                display: none;
+            }
+            .track-duration {
+                font-size: 11px;
+            }
+            .track-actions-wrap {
+                display: none;
+            }
+            .track-item:active {
+                background: var(--bg-hover);
+                transform: scale(0.98);
+            }
+            
+            /* Player bar mobile */
+            .player-bar { 
+                grid-template-columns: 1fr 1fr; 
+                height: 70px; 
+                padding: 0 12px; 
+                gap: 8px;
+            }
+            .player-track-info {
+                gap: 10px;
+            }
+            .player-thumb {
+                width: 46px;
+                height: 46px;
+            }
+            .player-title {
+                font-size: 12px;
+                max-width: 120px;
+            }
+            .player-artist {
+                font-size: 10px;
+            }
+            .player-like-btn svg {
+                width: 16px;
+                height: 16px;
+            }
+            .player-controls {
+                gap: 4px;
+            }
+            .control-buttons {
+                gap: 10px;
+            }
+            .ctrl-btn svg {
+                width: 16px;
+                height: 16px;
+            }
+            .play-pause-btn {
+                width: 32px;
+                height: 32px;
+            }
+            .play-pause-btn svg {
+                width: 14px;
+                height: 14px;
+            }
+            .player-extra {
+                display: none;
+            }
+            .progress-container {
+                display: none;
+            }
+            
+            /* Queue panel mobile */
+            .queue-panel { 
+                width: 100%; 
+                right: -100%; 
+                max-width: 100%;
+            }
+            .q-item {
+                padding: 10px;
+            }
+            .q-name {
+                font-size: 13px;
+            }
+            .q-artist {
+                font-size: 11px;
+            }
+            
+            /* Modal mobile */
+            .modal {
+                width: 95%;
+                max-width: 95%;
+                margin: 10px;
+            }
+            .modal-header {
+                padding: 18px 16px 0;
+            }
+            .modal-header h2 {
+                font-size: 18px;
+            }
+            .modal-body {
+                padding: 16px;
+            }
+            
+            /* Upload modal mobile */
+            .upload-zone {
+                padding: 24px 12px;
+            }
+            .upload-zone h3 {
+                font-size: 14px;
+            }
+            .upload-zone p {
+                font-size: 11px;
+            }
+            .upload-formats {
+                gap: 4px;
+            }
+            .format-tag {
+                padding: 3px 8px;
+                font-size: 9px;
+            }
+            .upload-file-item {
+                padding: 10px 8px;
+            }
+            .upload-file-item-name {
+                font-size: 12px;
+            }
+            .upload-submit {
+                padding: 12px;
+                font-size: 13px;
+            }
+            
+            /* Playlist modal mobile */
+            .playlist-modal {
+                width: 95%;
+                max-width: 95%;
+            }
+            .playlist-option {
+                padding: 10px;
+            }
+            .playlist-option-icon {
+                width: 36px;
+                height: 36px;
+            }
+            .playlist-option-name {
+                font-size: 13px;
+            }
+            
+            /* Settings modal mobile */
+            .settings-card {
+                padding: 12px;
+            }
+            .settings-card h3 {
+                font-size: 13px;
+            }
+            .settings-card p {
+                font-size: 11px;
+            }
+            
+            /* Toast mobile */
+            .toast-container {
+                bottom: 90px;
+                right: 10px;
+                left: 10px;
+                max-width: calc(100% - 20px);
+            }
+            .toast {
+                padding: 10px 14px;
+                font-size: 12px;
+            }
+            
+            /* Context menu mobile - bottom sheet */
+            .context-menu {
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                top: auto;
+                border-radius: 16px 16px 0 0;
+                min-width: 100%;
+                max-height: 60vh;
+                overflow-y: auto;
+                padding: 12px 8px;
+                box-shadow: 0 -10px 40px rgba(0,0,0,0.5);
+                animation: slideUp 0.3s ease;
+            }
+            @keyframes slideUp {
+                from { transform: translateY(100%); }
+                to { transform: translateY(0); }
+            }
+            .context-menu-item {
+                padding: 12px 10px;
+                font-size: 14px;
+                border-radius: 8px;
+            }
+            .context-menu-item svg {
+                width: 18px;
+                height: 18px;
+            }
+            
+            /* Drag handle mobile */
+            .drag-handle {
+                padding: 8px;
+                margin-left: 4px;
+            }
+            .drag-handle svg {
+                width: 20px;
+                height: 20px;
+            }
+            
+            /* Empty state mobile */
+            .empty-state {
+                padding: 40px 16px;
+            }
+            .empty-state-icon {
+                width: 80px;
+                height: 80px;
+                font-size: 32px;
+            }
+            .empty-state h2 {
+                font-size: 20px;
+            }
+            .empty-state p {
+                font-size: 12px;
+            }
+            .empty-state .upload-btn {
+                padding: 12px 24px;
+                font-size: 13px;
+            }
+            
+            /* Catalog view mobile */
+            #catalogSearch {
+                font-size: 14px;
+            }
+            
+            /* Touch targets */
+            button, 
+            .track-item,
+            .playlist-item,
+            .q-item,
+            .context-menu-item {
+                min-height: 44px;
+            }
+            
+            /* Prevent zoom on input focus */
+            input, select, textarea {
+                font-size: 16px !important;
+            }
+            
+            /* Smooth scrolling */
+            * {
+                -webkit-overflow-scrolling: touch;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .hero-art {
+                width: 120px;
+                height: 120px;
+            }
+            .hero-info h1 {
+                font-size: 20px;
+            }
+            .track-item {
+                grid-template-columns: 32px 1fr 36px;
+                padding: 8px 6px;
+            }
+            .track-thumb {
+                width: 32px;
+                height: 32px;
+            }
+            .track-title {
+                font-size: 12px;
+            }
+            .player-bar {
+                height: 64px;
+                padding: 0 8px;
+            }
+            .player-thumb {
+                width: 40px;
+                height: 40px;
+            }
+            .player-title {
+                font-size: 11px;
+                max-width: 100px;
+            }
+        }
+        
+        @media (min-width: 769px) and (max-width: 1024px) {
+            .sidebar {
+                width: 220px;
+            }
+            .content-area {
+                padding: 20px;
+            }
+            .hero-art {
+                width: 160px;
+                height: 160px;
+            }
+            .hero-info h1 {
+                font-size: 32px;
+            }
+        }
+    </style>
+
+
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <img src="https://image.qwenlm.ai/public_source/814341af-1561-463d-937f-05e3415a1986/1acf2c3d6-cddb-4d51-9ded-71ebdabbbb90.png" alt="Soplay">
+                <h1>Soplay</h1>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-item active" data-view="all" onclick="showView('all')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55C7.79 13 6 14.79 6 17s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"></path></svg>Semua Lagu</div>
+                <div class="nav-item" data-view="favorites" onclick="showView('favorites')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path></svg>Favorit</div>
+                <div class="nav-item" data-view="recent" onclick="showView('recent')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.94 8.94 0 0 0 13 21a9 9 0 0 0 0-18zm-.5 5H11v6l5.25 3.15.75-1.23-4.5-2.67V8z"></path></svg>Baru Diputar</div>
+                <div class="nav-item" data-view="catalog" onclick="showView('catalog')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"></path></svg>Katalog Publik</div>
+            </nav>
+            <div class="sidebar-divider"></div>
+            <div class="sidebar-section-title">Playlist</div>
+            <div class="playlist-list" id="playlistList"></div>
+            <div class="sidebar-storage" id="storageInfo">
+                <div class="storage-bar"><div class="storage-fill" id="storageFill" style="width:0%"></div></div>
+                <div class="storage-text" id="storageText">0 MB digunakan</div>
+            </div>
+        </aside>
+        <main class="main-content">
+            <div class="main-header">
+                <button class="mobile-menu-btn" onclick="toggleMobileMenu()" style="display: none;">
+                    <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
+                        <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"></path>
+                    </svg>
+                </button>
+                <div class="header-left">
+                    <div class="search-container"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"></path></svg><input type="text" class="search-input" id="searchInput" placeholder="Cari lagu..."></div>
+                    <select class="filter-select" id="filterSelect" onchange="applyFilter()">
+                        <option value="default">Default</option>
+                        <option value="az">Judul A-Z</option>
+                        <option value="za">Judul Z-A</option>
+                        <option value="artist">Artis A-Z</option>
+                        <option value="dur-asc">Durasi ↑</option>
+                        <option value="dur-desc">Durasi ↓</option>
+                        <option value="newest">Terbaru</option>
+                        <option value="plays">Paling Diputar</option>
+                    </select>
+                </div>
+                <div class="header-actions">
+                    <button class="upload-btn" onclick="openUploadModal()"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z"></path></svg>Upload</button>
+                    <button class="header-btn" onclick="openSettingsModal()" title="Pengaturan"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"></path></svg></button>
+                    <button class="header-btn" onclick="openNewPl()" title="Playlist Baru"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"></path></svg></button>
+                    <button class="header-btn" onclick="toggleQueue()" title="Daftar Antrian"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"></path></svg></button>
+                </div>
+            </div>
+            <div class="content-area" id="contentArea"></div>
+        </main>
+    </div>
+
+    <div class="queue-panel" id="queuePanel">
+        <div class="q-header"><h3> Daftar Antrian</h3><button class="q-close" onclick="toggleQueue()">✕</button></div>
+        <div class="q-body" id="queueBody"></div>
+    </div>
+
+    <div class="player-bar" id="playerBar" style="display:none;">
+        <div class="player-track-info">
+            <div class="player-thumb" id="playerThumb"></div>
+            <div class="player-details"><div class="player-title" id="playerTitle">-</div><div class="player-artist" id="playerArtist">-</div></div>
+            <button class="player-like-btn" id="playerLikeBtn" onclick="toggleLike()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path></svg></button>
+        </div>
+        <div class="player-controls">
+            <div class="control-buttons">
+                <button class="ctrl-btn" id="shuffleBtn" onclick="toggleShuffle()"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"></path></svg></button>
+                <button class="ctrl-btn" onclick="playPrev()"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"></path></svg></button>
+                <button class="play-pause-btn" id="playPauseBtn" onclick="togglePP()"><svg viewBox="0 0 24 24" fill="currentColor" id="playIcon"><path d="M8 5v14l11-7z"></path></svg><svg viewBox="0 0 24 24" fill="currentColor" id="pauseIcon" style="display:none;"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path></svg></button>
+                <button class="ctrl-btn" onclick="playNext()"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"></path></svg></button>
+                <button class="ctrl-btn" id="repeatBtn" onclick="toggleRepeat()"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"></path></svg></button>
+            </div>
+            <div class="progress-container"><span class="progress-time" id="currentTime">0:00</span><div class="progress-bar-wrapper" id="progressBar"><div class="progress-bar-fill" id="progressFill" style="width:0%"></div></div><span class="progress-time" id="totalTime">0:00</span></div>
+        </div>
+        <div class="player-extra">
+            <button class="ctrl-btn" onclick="toggleQueue()"><svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"></path></svg></button>
+            <button class="ctrl-btn" id="volumeBtn" onclick="toggleMute()"><svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"></path></svg></button>
+            <div class="volume-container"><div class="volume-slider-wrapper" id="volumeBar"><div class="volume-slider-fill" id="volumeFill" style="width:70%"></div></div></div>
+        </div>
+    </div>
+
+    <!-- Upload Modal -->
+    <div class="modal-overlay" id="uploadModal"><div class="modal"><div class="modal-header"><h2>Upload ke Soplay</h2><button class="modal-close" onclick="closeUploadModal()">✕</button></div><div class="modal-body">
+        <div class="alert-box">
+            <div class="alert-box-icon">⚠️</div>
+            <div class="alert-box-content">
+                <div class="alert-box-title">Perhatian Penting</div>
+                <div class="alert-box-text">
+                    <strong>Harap ganti nama file sebelum upload.</strong> Nama file akan digunakan sebagai judul lagu.
+                    <br><strong>Maks 4.5 MB.</strong>
+                </div>
+            </div>
+        </div>
+        <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+            <div class="upload-zone-icon">📁</div><h3>Seret &amp; lepas file di sini</h3><p>atau klik untuk memilih file</p>
+            <div class="upload-formats"><span class="format-tag">MP3</span><span class="format-tag">WAV</span><span class="format-tag">OGG</span><span class="format-tag">FLAC</span><span class="format-tag">MP4</span></div>
+        </div>
+        <input type="file" id="fileInput" multiple="" accept="audio/*,video/*,.mp4,.webm,.mkv,.mp3,.wav,.ogg,.flac" style="display:none;">
+        <div class="upload-file-list" id="uploadFileList"></div>
+        <div class="img-upload-area">
+            <div class="img-preview" id="uploadImgPreview">🖼️</div>
+            <div>
+                <input type="file" id="uploadImgInput" accept="image/*" style="display:none;">
+                <button class="img-upload-btn" onclick="document.getElementById('uploadImgInput').click()">Pilih Cover Lagu</button>
+                <div style="font-size:10px; color:var(--text-tertiary); margin-top:4px;">Opsional. Auto-compress &amp; resize.</div>
+            </div>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-secondary);margin:15px 0 5px 0;cursor:pointer;">
+            <input type="checkbox" id="addToCatalogCheck" onchange="togglePubForm()"> 
+            🌐 Publikasikan ke Katalog (Upload ke Vercel Blob)
+        </label>
+        <div class="upload-progress" id="uploadProgress"><div class="upload-progress-bar"><div class="upload-progress-fill" id="uploadProgressFill" style="width:0%"></div></div><div class="upload-progress-text" id="uploadProgressText">Mengupload...</div><div class="upload-step-info" id="uploadStepInfo"></div></div>
+        <button class="upload-submit" id="uploadSubmitBtn" onclick="uploadFiles()" disabled="">Upload ke Library</button>
+    </div></div></div>
+
+    <!-- New Playlist Modal -->
+    <div class="new-playlist-modal" id="newPlModal"><div class="new-playlist-box">
+        <h3> Buat Playlist Baru</h3>
+        <input type="text" class="new-playlist-input" id="newPlName" placeholder="Nama playlist..." maxlength="50">
+        <div class="img-upload-area">
+            <div class="img-preview" id="plImgPreview"></div>
+            <div>
+                <input type="file" id="plImgInput" accept="image/*" style="display:none;"><button class="img-upload-btn" onclick="document.getElementById('plImgInput').click()">Pilih Gambar Playlist</button>
+            </div>
+        </div>
+        <div class="new-playlist-actions"><button class="np-btn cancel" onclick="closeNewPl()">Batal</button><button class="np-btn confirm" onclick="createPl()">Buat</button></div>
+    </div></div>
+
+    <!-- Rename Modal -->
+    <div class="rename-modal" id="renameModal"><div class="rename-box">
+        <h3>✏️ Edit Info Lagu</h3>
+        <div class="img-upload-area" style="margin-top:0; margin-bottom:15px;">
+            <div class="img-preview" id="trkImgPreview"></div>
+            <div><input type="file" id="trkImgInput" accept="image/*" style="display:none;"><button class="img-upload-btn" onclick="document.getElementById('trkImgInput').click()">Ubah Gambar</button></div>
+        </div>
+        <div class="rename-group"><label>Judul</label><input type="text" id="renameTitle"></div>
+        <div class="rename-group"><label>Artis</label><input type="text" id="renameArtist"></div>
+        <div class="rename-group"><label>Album</label><input type="text" id="renameAlbum"></div>
+        <div class="rename-actions"><button class="np-btn cancel" onclick="closeRename()">Batal</button><button class="np-btn confirm" onclick="saveRename()">Simpan</button></div>
+    </div></div>
+
+    <!-- Playlist Modal -->
+    <div class="playlist-modal-overlay" id="playlistModalOverlay">
+        <div class="playlist-modal">
+            <div class="playlist-modal-header">
+                <h2>Pilih Playlist</h2>
+                <button class="playlist-modal-close" onclick="closePlaylistModal()">✕</button>
+            </div>
+            <div class="playlist-modal-body" id="playlistModalBody"></div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>⚙️ Pengaturan</h2>
+                <button class="modal-close" onclick="closeSettingsModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="settings-card">
+                    <h3>🧹 Manajemen Cache Katalog</h3>
+                    <p>Hapus cache lagu dari katalog yang sudah tidak digunakan di playlist manapun untuk menghemat ruang penyimpanan.</p>
+                    <button class="action-btn danger" onclick="cleanCatalogCache()" style="width: 100%; justify-content: center;">
+                        🧹 Hapus Cache Katalog Tidak Terpakai
+                    </button>
+                </div>
+                <div class="settings-card">
+                    <h3>💾 Data &amp; Penyimpanan</h3>
+                    <p>Total ruang terpakai oleh cache katalog: <strong id="totalStorageUsed">Menghitung...</strong></p>
+                    <button class="action-btn" onclick="calculateStorage()" style="width: 100%; justify-content: center;">
+                        🔄 Hitung Ulang Penyimpanan
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mobile-overlay" id="mobileOverlay" onclick="toggleMobileMenu()"></div>
+    <div class="toast-container" id="toastContainer"></div>
+    
+    <!-- Context Menu -->
+    <div class="context-menu" id="contextMenu">
+        <div class="context-menu-item" onclick="contextPlay()"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"></path></svg> Putar</div>
+        <div class="context-menu-item" onclick="contextPlayNext()"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"></path></svg> Putar Berikutnya</div>
+        <div class="context-menu-divider"></div>
+        <div class="context-menu-item" onclick="contextAddToQueue()"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"></path></svg> Tambah ke Antrian</div>
+        <div class="context-menu-divider"></div>
+        <div class="context-menu-item" onclick="contextToggleLike()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path></svg><span id="contextLikeText">Favorit</span></div>
+        <div class="context-menu-divider"></div>
+        <div class="context-menu-item" onclick="openPlaylistModal()"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M14 10H2v2h12v-2zm0-4H2v2h12V6zM2 16h8v-2H2v2zm19.5-4.5L23 13l-6.99 7-4.51-4.5L13 14l3.01 3L21.5 11.5z"></path></svg> Tambah ke Playlist</div>
+        <div class="context-menu-divider"></div>
+        <div class="context-menu-item" onclick="contextRename()"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1.003 1.003 0 0 0 0-1.42l-2.34-2.34a1.003 1.003 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.84-1.82z"></path></svg> Edit Info</div>
+        <div class="context-menu-divider"></div>
+        <div class="context-menu-item danger" onclick="contextDelete()"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"></path></svg> Hapus</div>
+    </div>
+    
+    <audio id="audio" preload="none"></audio>
+
+    <script>
+    const VERCEL_API_URL = 'https://soplay-api.vercel.app';
+    const CATALOG_API_URL = VERCEL_API_URL + '/api/catalog';
+    const MAX_FILE_SIZE = 4.5 * 1024 * 1024;
+    
+    const DB='SoplayDB', VER=9, TRK='tracks', PL='playlists', CATALOG_TRK='catalog_tracks';
+    let db = null;
+    let dbReady = false;
+    let allTracks=[], filteredTracks=[], currentTrack=null, playIdx=-1;
+    let isPlaying=false, isShuffle=false, repeatMode=0, vol=0.7, muted=false, curUrl=null;
+    let curView='all', curPlId=null, favs=new Set(), recent=[];
+    let pending=[], ctxId=null, pls=[], renameId=null, queue=[];
+    let plImgData=null, trkImgData=null, originalRenameVals={};
+    let publicCatalog=[];
+    let catalogLiveTimer = null;
+    const LIVE_CHECK_INTERVAL = 10000;
+    let currentCatalogETag = null;
+    let searchTimeout;
+    let playDebounceTimer = null;
+    let catalogCtxSong = null;
+    let uploadImgBase64 = null;
+    const audio=document.getElementById('audio');
+    const LOGO='https://image.qwenlm.ai/public_source/814341af-1561-463d-937f-05e3415a1986/1acf2c3d6-cddb-4d51-9ded-71ebdabbbb90.png';
+
+    function fmt(s){if(isNaN(s)||!isFinite(s))return'0:00';return Math.floor(s/60)+':'+Math.floor(s%60).toString().padStart(2,'0');}
+    function fSize(b){if(b<1024)return b+' B';if(b<1048576)return(b/1024).toFixed(1)+' KB';return(b/1048576).toFixed(1)+' MB';}
+    function gid(){return Date.now().toString(36)+Math.random().toString(36).substr(2,11);}
+    function clean(n){return n.replace(/\.[^/.]+$/,'').replace(/[_-]+/g,' ').replace(/\s+/g,' ').trim();}
+    function toast(m,i='✅'){const c=document.getElementById('toastContainer'),t=document.createElement('div');t.className='toast';t.innerHTML=`<span>${i}</span> ${m}`;c.appendChild(t);setTimeout(()=>t.remove(),2800);}
+    function shuf(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}}
+    function toBase64(file){return new Promise(r=>{const reader=new FileReader();reader.onload=e=>r(e.target.result);reader.readAsDataURL(file);});}
+    function resizeImageToBase64(file, maxWidth=200, quality=0.6){
+      return new Promise(resolve=>{
+        const img=new Image();
+        img.onload=()=>{
+          const canvas=document.createElement('canvas');
+          const scale=Math.min(maxWidth/img.width, maxWidth/img.height);
+          canvas.width=img.width*scale; canvas.height=img.height*scale;
+          const ctx=canvas.getContext('2d'); ctx.drawImage(img,0,0,canvas.width,canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.src=URL.createObjectURL(file);
+      });
+    }
+    async function getAudioDuration(file) {
+        return new Promise((resolve) => {
+            const audio = new Audio();
+            const url = URL.createObjectURL(file);
+            audio.addEventListener('loadedmetadata', () => { URL.revokeObjectURL(url); resolve(audio.duration); });
+            audio.addEventListener('error', () => { URL.revokeObjectURL(url); resolve(0); });
+            audio.src = url;
+        });
+    }
+
+    function makeCatalogId(url){
+        try { return 'cat_' + btoa(url).replace(/[^a-zA-Z0-9]/g, '').slice(0, 40); } 
+        catch(e) { return 'cat_' + url.replace(/[^a-zA-Z0-9]/g, '').slice(0, 40); }
+    }
+
+    async function initDB(){
+        return new Promise((resolve, reject) => {
+            if (db) db.close();
+            const request = indexedDB.open(DB, VER);
+            request.onupgradeneeded = (e) => {
+                const database = e.target.result;
+                if (!database.objectStoreNames.contains(TRK)) database.createObjectStore(TRK, { keyPath: 'id' });
+                if (!database.objectStoreNames.contains(PL)) database.createObjectStore(PL, { keyPath: 'id' });
+                if (!database.objectStoreNames.contains(CATALOG_TRK)) database.createObjectStore(CATALOG_TRK, { keyPath: 'id' });
+            };
+            request.onsuccess = (e) => {
+                db = e.target.result;
+                dbReady = true;
+                console.log('✅ IndexedDB siap:', DB, 'v' + VER);
+                resolve(db);
+            };
+            request.onerror = (e) => reject(e.target.error);
+            request.onblocked = () => reject(new Error('Database blocked'));
+        });
+    }
+
+    function dbAll(s){
+        if(!db) return Promise.resolve([]);
+        return new Promise((r,j)=>{const tx=db.transaction(s,'readonly'),req=tx.objectStore(s).getAll();req.onsuccess=()=>r(req.result);req.onerror=()=>j(req.error);});
+    }
+    function dbPut(s,d){
+        if(!db) return Promise.resolve();
+        return new Promise((r,j)=>{const tx=db.transaction(s,'readwrite'),req=tx.objectStore(s).put(d);req.onsuccess=()=>r();req.onerror=()=>j(req.error);});
+    }
+    function dbDel(s,id){
+        if(!db) return Promise.resolve();
+        return new Promise((r,j)=>{const tx=db.transaction(s,'readwrite'),req=tx.objectStore(s).delete(id);req.onsuccess=()=>r();req.onerror=()=>j(req.error);});
+    }
+    function dbClear(s){
+        if(!db) return Promise.resolve();
+        return new Promise((r,j)=>{const tx=db.transaction(s,'readwrite'),req=tx.objectStore(s).clear();req.onsuccess=()=>r();req.onerror=()=>j(req.error);});
+    }
+    async function getCatalogCache(){
+        if(!db) return [];
+        try {
+            const tx=db.transaction(CATALOG_TRK,'readonly');
+            const req=tx.objectStore(CATALOG_TRK).getAll();
+            return new Promise(r=>req.onsuccess=()=>r(req.result||[]));
+        } catch(e) { return []; }
+    }
+    async function saveCatalogToDB(songs){
+        if(!db) return;
+        try {
+            await dbClear(CATALOG_TRK);
+            const tx=db.transaction(CATALOG_TRK,'readwrite');
+            const store=tx.objectStore(CATALOG_TRK);
+            songs.forEach(s => store.put(s));
+            return new Promise(r=>tx.oncomplete=r);
+        } catch(e) {}
+    }
+
+    function addToRecent(id){
+        if (!id) return;
+        recent = recent.filter(r => r !== id);
+        recent = [id, ...recent];
+        if (recent.length > 50) recent = recent.slice(0, 50);
+        localStorage.setItem('sp_rec', JSON.stringify(recent));
+    }
+
+    function togglePubForm(){}
+
+    function showView(v,plId=null){
+        curView=v;curPlId=plId;
+        document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+        const sel=document.querySelector(`[data-view="${v}"]`);
+        if(sel)sel.classList.add('active');
+        const badge = document.querySelector('[data-view="catalog"] .badge');
+        if(badge) badge.remove();
+
+        if (v === 'catalog') {
+            renderCatalog();
+            startLiveCatalogSync();
+        } else {
+            stopLiveCatalogSync();
+            applyFilter();
+            renderPls();
+        }
+    }
+
+    function applyFilter(){
+        const q=document.getElementById('searchInput').value.toLowerCase().trim(),f=document.getElementById('filterSelect').value;
+        
+        let base=[];
+        if(curView==='all'){
+            base = allTracks.filter(t => !t.isCatalog);
+        } else if(curView==='favorites'){
+            base = allTracks.filter(t => favs.has(t.id) && !t.isCatalog);
+        } else if(curView==='recent'){
+            base = allTracks.filter(t => recent.includes(t.id) && !t.isCatalog).sort((a,b)=>recent.indexOf(a.id)-recent.indexOf(b.id));
+        } else if(curView==='playlist'){
+            base = (pls.find(p=>p.id===curPlId)?.trackIds.map(id=>allTracks.find(t=>t.id===id)).filter(Boolean)||[]);
+        }
+        
+        if(q)base=base.filter(t=>t.title.toLowerCase().includes(q)||(t.artist&&t.artist.toLowerCase().includes(q))||(t.album&&t.album.toLowerCase().includes(q)));
+        switch(f){
+            case'az':base.sort((a,b)=>a.title.localeCompare(b.title));break;
+            case'za':base.sort((a,b)=>b.title.localeCompare(a.title));break;
+            case'artist':base.sort((a,b)=>(a.artist||'').localeCompare(b.artist||''));break;
+            case'dur-asc':base.sort((a,b)=>(a.duration||0)-(b.duration||0));break;
+            case'dur-desc':base.sort((a,b)=>(b.duration||0)-(a.duration||0));break;
+            case'newest':base.sort((a,b)=>(b.addedAt||0)-(a.addedAt||0));break;
+            case'plays':base.sort((a,b)=>(b.playCount||0)-(a.playCount||0));break;
+        }
+        filteredTracks=base;renderContent();
+    }
+
+    function renderContent(){
+        const a=document.getElementById('contentArea');updStorage();
+        if(filteredTracks.length===0){
+            const isS=document.getElementById('searchInput').value.length>0;
+            if(curView==='playlist'){
+                const pl=pls.find(p=>p.id===curPlId);
+                a.innerHTML=`<div class="hero-section"><div class="hero-art" style="background:linear-gradient(135deg,var(--accent-dark),#1a1a2e);">${pl?.img?`<img src="${pl.img}">`:''}</div><div class="hero-info"><h2>Playlist</h2><h1>${pl?pl.name:'Playlist'}</h1><p class="track-count">${pl?pl.trackIds.length:0} lagu</p></div></div><div class="empty-state"><div class="empty-state-icon">📋</div><h2>Playlist Kosong</h2><p>Tambahkan lagu dari library</p></div>`;
+                return;
+            }
+            a.innerHTML=`<div class="empty-state"><div class="empty-state-icon">${isS?'🔍':''}</div><h2>${isS?'Tidak ditemukan':'Library Kosong'}</h2><p>${isS?'Coba kata kunci lain':'Upload musik pertamamu!'}</p>${!isS?'<button class="upload-btn" onclick="openUploadModal()"><svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z"/></svg> Upload Musik</button>':''}</div>`;
+            return;
+        }
+        const tot=filteredTracks.reduce((s,t)=>s+(t.duration||0),0);
+        if(curView==='playlist'){
+            const pl=pls.find(p=>p.id===curPlId);
+            a.innerHTML=`<div class="hero-section"><div class="hero-art" style="background:linear-gradient(135deg,var(--accent-dark),#1a1a2e);">${pl?.img?`<img src="${pl.img}">`:''}</div><div class="hero-info"><h2>Playlist</h2><h1>${pl?pl.name:'Playlist'}</h1><p class="track-count">${filteredTracks.length} lagu • ${fmt(tot)}</p></div></div><div class="action-buttons"><button class="play-all-btn" onclick="playAll()"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button><button class="action-btn" onclick="playAll()">▶ Putar Semua</button><button class="action-btn danger" onclick="delPlView('${pl?pl.id:''}')"> Hapus Playlist</button></div><div class="track-list-header"><span>#</span><span></span><span>Judul</span><span>Album</span><span></span><span></span></div><div id="list">${filteredTracks.map((t,i)=>tItem(t,i,true)).join('')}</div>`;
+        } else {
+            a.innerHTML=`<div class="hero-section"><div class="hero-art"><img src="${LOGO}"></div><div class="hero-info"><h2>${curView==='favorites'?'Playlist':curView==='recent'?'Playlist':'Library'}</h2><h1>${curView==='favorites'?'Favorit':curView==='recent'?'Baru Diputar':'Semua Lagu'}</h1><p class="track-count">${filteredTracks.length} lagu • ${fmt(tot)}</p></div></div><div class="stats-bar"><div class="stat-item"><span class="stat-value">${allTracks.filter(t=>!t.isCatalog).length}</span><span class="stat-label">Total Lagu</span></div><div class="stat-item"><span class="stat-value">${favs.size}</span><span class="stat-label">Favorit</span></div><div class="stat-item"><span class="stat-value">${pls.length}</span><span class="stat-label">Playlist</span></div></div><div class="action-buttons"><button class="play-all-btn" onclick="playAll()"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button><button class="action-btn" onclick="isShuffle=false;playAll()">▶ Putar Semua</button>${curView==='all'?'<button class="action-btn danger" onclick="delAll()"> Hapus Semua</button>':''}</div><div class="track-list-header"><span>#</span><span></span><span>Judul</span><span>Album</span><span></span><span></span></div><div id="list">${filteredTracks.map((t,i)=>tItem(t,i,false)).join('')}</div>`;
+        }
+    }
+    
+    function tItem(t,i,showDragHandle=false){
+        const c=currentTrack && currentTrack.id === t.id;
+        const fv=favs.has(t.id);
+        
+        const dragHandle = showDragHandle ? 
+            `<button class="track-act-btn drag-handle" draggable="true" 
+             data-index="${i}"
+             ondragstart="handleTrackDragStart(event)" 
+             ondragover="handleTrackDragOver(event)" 
+             ondrop="handleTrackDrop(event)" 
+             ondragend="handleTrackDragEnd(event)"
+             title="Seret untuk ubah urutan"
+             style="opacity: 1 !important; margin-left: 6px; padding: 6px;">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M11 18c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm-2-8c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm6 4c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/>
+                </svg>
+            </button>` : '';
+        
+        return `<div class="track-item ${c?'playing':''}" data-id="${t.id}" data-index="${i}" 
+                ondblclick="playTrack('${t.id}')" oncontextmenu="showCtx(event,'${t.id}')">
+            <div><span class="track-number">${i+1}</span><div class="track-play-icon" onclick="event.stopPropagation();playTrack('${t.id}')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div><div class="track-eq"><span></span><span></span><span></span><span></span></div></div>
+            <div></div>
+            <div class="track-info"><div class="track-thumb">${isValidBase64Image(t.img)?`<img src="${t.img}" onerror="this.parentElement.innerHTML='🎵'">`:''}</div><div class="track-details"><div class="track-title" onclick="event.stopPropagation();playTrack('${t.id}')">${t.title}</div><div class="track-artist">${fv?'❤️ ':''}${t.artist||'Unknown'}</div></div></div>
+            <div class="track-album">${t.album||'-'}</div>
+            <div class="track-duration">${fmt(t.duration||0)}</div>
+            <div class="track-actions-wrap">
+                <button class="track-act-btn" onclick="event.stopPropagation();tLike('${t.id}')"><svg viewBox="0 0 24 24" fill="${fv?'currentColor':'none'}" stroke="currentColor" stroke-width="2"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></button>
+                <button class="track-act-btn" onclick="event.stopPropagation();openRename('${t.id}')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.42l-2.34-2.34a1 1 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.84-1.82z"/></svg></button>
+                <button class="track-act-btn danger" onclick="event.stopPropagation();remTrack('${t.id}')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
+                ${dragHandle}
+            </div>
+        </div>`;
+    }
+
+    // Drag & Drop untuk Playlist
+    let dragSrcIndex = null;
+    
+    function handleTrackDragStart(e) {
+        const handle = e.target.closest('.drag-handle');
+        if (!handle) return;
+        
+        dragSrcIndex = parseInt(handle.getAttribute('data-index'));
+        const trackItem = handle.closest('.track-item');
+        if (trackItem) {
+            trackItem.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', dragSrcIndex);
+        }
+    }
+
+    function handleTrackDragOver(e) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        
+        const trackItem = e.target.closest('.track-item');
+        if (!trackItem || trackItem.classList.contains('dragging')) return;
+        
+        document.querySelectorAll('.track-item').forEach(item => {
+            item.classList.remove('drag-over-top', 'drag-over-bottom');
+        });
+        
+        const rect = trackItem.getBoundingClientRect();
+        const midpoint = rect.top + rect.height / 2;
+        
+        if (e.clientY < midpoint) {
+            trackItem.classList.add('drag-over-top');
+        } else {
+            trackItem.classList.add('drag-over-bottom');
+        }
+    }
+
+    function handleTrackDrop(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        
+        const trackItem = e.target.closest('.track-item');
+        if (!trackItem || dragSrcIndex === null) return;
+        
+        const dropIndex = parseInt(trackItem.getAttribute('data-index'));
+        
+        document.querySelectorAll('.track-item').forEach(item => {
+            item.classList.remove('dragging', 'drag-over-top', 'drag-over-bottom');
+        });
+        
+        if (dragSrcIndex === dropIndex || curView !== 'playlist') {
+            dragSrcIndex = null;
+            return;
+        }
+        
+        const rect = trackItem.getBoundingClientRect();
+        const midpoint = rect.top + rect.height / 2;
+        const insertIndex = e.clientY < midpoint ? dropIndex : dropIndex + 1;
+        
+        const draggedTrack = filteredTracks[dragSrcIndex];
+        filteredTracks.splice(dragSrcIndex, 1);
+        
+        const finalIndex = dragSrcIndex < insertIndex ? insertIndex - 1 : insertIndex;
+        filteredTracks.splice(finalIndex, 0, draggedTrack);
+        
+        const pl = pls.find(p => p.id === curPlId);
+        if (pl) {
+            pl.trackIds = filteredTracks.map(t => t.id);
+            dbPut(PL, pl).then(() => {
+                pls = pls.map(p => p.id === curPlId ? pl : p);
+                renderContent();
+                toast('Urutan playlist diperbarui', '↕️');
+            }).catch(err => {
+                console.error('Gagal update:', err);
+                toast('Gagal menyimpan', '❌');
+            });
+        }
+        
+        dragSrcIndex = null;
+    }
+
+    function handleTrackDragEnd(e) {
+        document.querySelectorAll('.track-item').forEach(item => {
+            item.classList.remove('dragging', 'drag-over-top', 'drag-over-bottom');
+        });
+        dragSrcIndex = null;
+    }
+
+    function renderPls(){
+        document.getElementById('playlistList').innerHTML=pls.map(p=>`<div class="playlist-item ${curView==='playlist'&&curPlId===p.id?'active':''}" onclick="showView('playlist','${p.id}')"><div class="playlist-item-icon">${p.img?`<img src="${p.img}">`:''}</div><div class="playlist-item-info"><h4>${p.name}</h4><p>${p.trackIds.length} lagu</p></div><button class="playlist-delete-btn" onclick="event.stopPropagation();delPlView('${p.id}')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button></div>`).join('');
+    }
+
+    function updStorage(){
+        const t=allTracks.reduce((s,x)=>s+(x.fileSize||0),0);
+        document.getElementById('storageFill').style.width=Math.min(100,(t/(2*1024*1024*1024))*100)+'%';
+        document.getElementById('storageText').textContent=fSize(t)+' digunakan';
+    }
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(() => {
+            if(curView==='catalog') filterCatalog();
+            else applyFilter();
+        }, 300);
+    });
+
+    document.getElementById('uploadImgInput').addEventListener('change', async (e) => {
+        if(e.target.files[0]) {
+            uploadImgBase64 = await resizeImageToBase64(e.target.files[0], 200, 0.6);
+            document.getElementById('uploadImgPreview').innerHTML = `<img src="${uploadImgBase64}">`;
+        }
+    });
+
+    document.getElementById('plImgInput').addEventListener('change', async (e) => {
+        if(e.target.files[0]) {
+            plImgData = await resizeImageToBase64(e.target.files[0], 200, 0.6);
+            document.getElementById('plImgPreview').innerHTML = `<img src="${plImgData}">`;
+        }
+    });
+
+    async function playTrack(id){
+        clearTimeout(playDebounceTimer);
+        playDebounceTimer = setTimeout(async () => {
+            const t = allTracks.find(x => x.id === id);
+            if (!t) return;
+            
+            if (!t.isCatalog) {
+                addToRecent(id);
+            }
+            
+            t.playCount = (t.playCount || 0) + 1;
+            dbPut(TRK, t).catch(() => {});
+            currentTrack = t;
+            playIdx = filteredTracks.findIndex(x => x.id === id);
+            if (!audio.paused) { audio.pause(); await new Promise(r => setTimeout(r, 50)); }
+            if (curUrl && curUrl.startsWith('blob:')) { URL.revokeObjectURL(curUrl); curUrl = null; }
+            if (t.url) { curUrl = t.url; audio.src = curUrl; } 
+            else if (t.audioData) { const blob = new Blob([t.audioData], { type: t.mimeType || 'audio/mpeg' }); curUrl = URL.createObjectURL(blob); audio.src = curUrl; } 
+            else { toast('Data lagu tidak ditemukan', '⚠️'); return; }
+            audio.volume = muted ? 0 : vol;
+            try {
+                const playPromise = audio.play();
+                if (playPromise !== undefined) { await playPromise; isPlaying = true; updUI(); showPB(); renderContent(); renderQueue(); }
+            } catch (e) { if (e.name === 'AbortError') console.log('Play aborted'); else toast('Gagal memutar', '⚠️'); }
+        }, 100);
+    }
+    
+    async function playTrackDirect(url, metadata) {
+        if (!audio.paused) { audio.pause(); await new Promise(r => setTimeout(r, 50)); }
+        if (curUrl && curUrl.startsWith('blob:')) { URL.revokeObjectURL(curUrl); curUrl = null; }
+        currentTrack = { id: 'temp_catalog_' + Date.now(), title: metadata.title, artist: metadata.artist, album: metadata.album || '-', url: url, img: metadata.img || '', duration: metadata.duration || 0, isPublic: true };
+        curUrl = url; audio.src = curUrl; audio.volume = muted ? 0 : vol;
+        try {
+            const playPromise = audio.play();
+            if (playPromise !== undefined) { await playPromise; isPlaying = true; updUI(); showPB(); toast(`Memutar: ${metadata.title}`, '▶'); }
+        } catch (e) { if (e.name === 'AbortError') console.log('Play aborted'); else toast('Gagal memutar', '⚠️'); }
+    }
+    
+    function playAll(){if(filteredTracks.length===0)return;let t=[...filteredTracks];if(isShuffle)shuf(t);filteredTracks=t;playTrack(t[0].id);}
+    function togglePP(){if(!currentTrack)return;if(isPlaying){audio.pause();isPlaying=false;}else{audio.play().then(()=>{isPlaying=true;}).catch(()=>{});isPlaying=true;}updUI();}
+    function playNext(){
+        if(repeatMode===2&&currentTrack){audio.currentTime=0;audio.play();return;}
+        if(queue.length>0){
+            const item = queue.shift();
+            renderQueue();
+            if(item.type === 'local') playTrack(item.id);
+            else if(item.type === 'catalog') playFromCatalog(item.song);
+            return;
+        }
+        if(filteredTracks.length===0)return;
+        let ni=playIdx+1;
+        if(ni>=filteredTracks.length){if(repeatMode===1)ni=0;else{audio.pause();isPlaying=false;updUI();return;}}
+        playTrack(filteredTracks[ni].id);
+    }
+    function playPrev(){if(audio.currentTime>3){audio.currentTime=0;return;}let pi=playIdx-1;if(pi<0){if(repeatMode===1)pi=filteredTracks.length-1;else{audio.currentTime=0;return;}}playTrack(filteredTracks[pi].id);}
+    
+    function toggleShuffle(){
+        isShuffle=!isShuffle;
+        document.getElementById('shuffleBtn').classList.toggle('active',isShuffle);
+        
+        if(isShuffle && filteredTracks.length > 1){
+            const currentSong = currentTrack ? filteredTracks.find(t => t.id === currentTrack.id) : null;
+            let otherTracks = filteredTracks.filter(t => t.id !== (currentSong?.id));
+            shuf(otherTracks);
+            if(currentSong){
+                filteredTracks = [currentSong, ...otherTracks];
+                playIdx = 0;
+            } else {
+                filteredTracks = otherTracks;
+                playIdx = -1;
+            }
+            toast('Shuffle ON - Antrian diacak! 🔀');
+            renderContent();
+        } else if(!isShuffle){
+            applyFilter();
+            toast('Shuffle OFF - Urutan dikembalikan', '🔀');
+        }
+    }
+    
+    function toggleRepeat() {
+        repeatMode = (repeatMode + 1) % 3;
+        const btn = document.getElementById('repeatBtn');
+        btn.classList.toggle('active', repeatMode > 0);
+        if (repeatMode === 2) {
+            btn.innerHTML = `<div style="position:relative;width:18px;height:18px;"><svg viewBox="0 0 24 24" fill="currentColor" style="position:absolute;top:0;left:0;width:100%;height:100%;"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"></path></svg><span style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:7px;font-weight:900;color:var(--accent);">1</span></div>`;
+        } else {
+            btn.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"></path></svg>`;
+        }
+        const msgs = ['OFF', 'ALL', 'ONE'];
+        toast(msgs[repeatMode], ['','','🔂'][repeatMode]);
+    }
+    function toggleLike(){if(!currentTrack)return;favs.has(currentTrack.id)?favs.delete(currentTrack.id):favs.add(currentTrack.id);updUI();renderContent();}
+    function tLike(id){favs.has(id)?favs.delete(id):favs.add(id);if(currentTrack&&currentTrack.id===id)updUI();renderContent();}
+    function isValidBase64Image(str) { if (!str) return false; return str.startsWith('data:image/') && str.length < 100000; }
+    function updUI(){
+        if(!currentTrack)return;
+        document.getElementById('playerTitle').textContent=currentTrack.title;
+        document.getElementById('playerArtist').textContent=currentTrack.artist||'Unknown';
+        document.getElementById('playIcon').style.display=isPlaying?'none':'block';
+        document.getElementById('pauseIcon').style.display=isPlaying?'block':'none';
+        document.getElementById('playerThumb').classList.toggle('spinning',isPlaying);
+        const pt=document.getElementById('playerThumb');
+        if(currentTrack.img && isValidBase64Image(currentTrack.img)){ pt.innerHTML = `<img src="${currentTrack.img}" onerror="this.parentElement.innerHTML='🎵'">`; } else { pt.innerHTML='🎵'; }
+        const l=document.getElementById('playerLikeBtn'),lk=favs.has(currentTrack.id);
+        l.classList.toggle('liked',lk);
+        document.getElementById('contextLikeText').textContent=lk?'Hapus Fav':'Favorit';
+    }
+    function showPB(){document.getElementById('playerBar').style.display='grid';}
+    audio.addEventListener('timeupdate',()=>{if(!audio.duration)return;document.getElementById('progressFill').style.width=(audio.currentTime/audio.duration)*100+'%';document.getElementById('currentTime').textContent=fmt(audio.currentTime);document.getElementById('totalTime').textContent=fmt(audio.duration);});
+    audio.addEventListener('ended',()=>playNext());
+    audio.addEventListener('loadedmetadata',()=>{if(currentTrack){currentTrack.duration=audio.duration;dbPut(TRK,currentTrack).catch(()=>{});document.getElementById('totalTime').textContent=fmt(audio.duration);}});
+    audio.addEventListener('pause',()=>{if(isPlaying){isPlaying=false;updUI();}});
+    audio.addEventListener('play',()=>{if(!isPlaying){isPlaying=true;updUI();}});
+    audio.addEventListener('emptied', () => { isPlaying = false; updUI(); });
+    audio.addEventListener('error', (e) => { console.error('Audio load error:', audio.error); toast('Gagal memuat audio', '❌'); isPlaying = false; updUI(); });
+    function seek(e){if(!audio.duration)return;const r=document.getElementById('progressBar').getBoundingClientRect();audio.currentTime=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*audio.duration;}
+    function setVol(e){const r=document.getElementById('volumeBar').getBoundingClientRect();vol=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));audio.volume=vol;muted=false;document.getElementById('volumeFill').style.width=(vol*100)+'%';}
+    function toggleMute(){muted=!muted;audio.volume=muted?0:vol;}
+    document.getElementById('progressBar').addEventListener('mousedown',e=>{let dragging=true;const update=(ev)=>{if(!dragging)return;seek(ev);};const stop=()=>{dragging=false;document.removeEventListener('mousemove',update);document.removeEventListener('mouseup',stop);};document.addEventListener('mousemove',update);document.addEventListener('mouseup',stop);seek(e);});
+    document.getElementById('volumeBar').addEventListener('mousedown',e=>{let dragging=true;const update=(ev)=>{if(!dragging)return;setVol(ev);};const stop=()=>{dragging=false;document.removeEventListener('mousemove',update);document.removeEventListener('mouseup',stop);};document.addEventListener('mousemove',update);document.addEventListener('mouseup',stop);setVol(e);});
+    
+    function toggleQueue(){document.getElementById('queuePanel').classList.toggle('open');renderQueue();}
+    
+    function addToQ(item){
+        queue.push(item);
+        toast('Ditambahkan ke antrian','📋');
+        if(!document.getElementById('queuePanel').classList.contains('open')) toggleQueue();
+        renderQueue();
+    }
+    
+    function clearQ(){queue=[];renderQueue();toast('Antrian dikosongkan');}
+    
+    function remQ(index){
+        queue.splice(index, 1);
+        renderQueue();
+    }
+    
+    function renderQueue(){
+        const c=document.getElementById('queueBody');
+        if(queue.length===0){c.innerHTML='<div class="q-empty">Antrian kosong.</div>';return;}
+        let h='<div class="q-section"><div class="q-title">Selanjutnya</div>';
+        queue.forEach((item,i)=>{
+            let title = 'Unknown';
+            let artist = 'Unknown';
+            
+            if(item.type === 'local') {
+                const t = allTracks.find(x => x.id === item.id);
+                if(t) { title = t.title; artist = t.artist; }
+            } else if (item.type === 'catalog') {
+                title = item.song.title;
+                artist = item.song.artist;
+            }
+            
+            h+=`<div class="q-item" onclick="playQueueItem(${i})"><div class="q-info"><div class="q-name">${title}</div><div class="q-artist">${artist}</div></div><button class="q-remove" onclick="event.stopPropagation();remQ(${i})">✕</button></div>`;
+        });
+        h+='</div><button class="q-clear" onclick="clearQ()">Kosongkan Antrian</button>';c.innerHTML=h;
+    }
+
+    function playQueueItem(index) {
+        const item = queue[index];
+        queue.splice(index, 1);
+        renderQueue();
+        if(item.type === 'local') playTrack(item.id);
+        else if(item.type === 'catalog') playFromCatalog(item.song);
+    }
+
+    async function uploadFiles(){
+        if(!dbReady) { toast('Database belum siap, tunggu sebentar...', '⚠️'); return; }
+        if(!pending.length) return;
+        const isPublic = document.getElementById('addToCatalogCheck').checked;
+        for(const item of pending){ const f = item.file; if(f.size > MAX_FILE_SIZE){ toast(`File "${f.name}" melebihi 4.5 MB!`, '❌'); return; } }
+        const p=document.getElementById('uploadProgress'), pf=document.getElementById('uploadProgressFill'), pt=document.getElementById('uploadProgressText'), stepInfo=document.getElementById('uploadStepInfo'), b=document.getElementById('uploadSubmitBtn');
+        p.classList.add('active'); b.disabled=true;
+        const tot=pending.length; let up=0; let catalogCount=0;
+        for(const item of pending){
+            const f = item.file;
+            try{
+                if(!isPublic){
+                    stepInfo.textContent = `💾 Menyimpan ke perangkat (${up+1}/${tot})...`;
+                    pt.textContent = `Membaca file & durasi...`;
+                    pf.style.width = ((up/tot)*80)+'%';
+                    const duration = await getAudioDuration(f);
+                    const arrayBuffer = await f.arrayBuffer();
+                    await dbPut(TRK, { id: item.id, title: clean(f.name), artist: 'Unknown Artist', album: '-', audioData: arrayBuffer, mimeType: f.type || 'audio/mpeg', fileSize: f.size, duration: duration, img: uploadImgBase64 || '', addedAt: Date.now(), playCount: 0 });
+                    up++;
+                } else {
+                    stepInfo.textContent = ` Upload ${f.name}...`;
+                    pt.textContent = `Analisis durasi...`;
+                    pf.style.width = ((up/tot)*40)+'%';
+                    const duration = await getAudioDuration(f);
+                    pt.textContent = `Upload ke Vercel...`;
+                    pf.style.width = ((up/tot)*60)+'%';
+                    const formData = new FormData();
+                    formData.append('file', f); formData.append('title', clean(f.name)); formData.append('artist', 'Unknown Artist'); formData.append('album', '-');
+                    const res = await fetch(`${VERCEL_API_URL}/api/upload`, { method:'POST', body:formData });
+                    const uploadData = await res.json();
+                    if(!uploadData.success) throw new Error(uploadData.error||'Gagal upload');
+                    stepInfo.textContent = `📝 Daftarkan ke Katalog...`;
+                    pt.textContent = `Update metadata & cover...`;
+                    pf.style.width = ((up/tot)*85)+'%';
+                    await fetch(CATALOG_API_URL, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ title: uploadData.title, artist: uploadData.artist, album: '-', url: uploadData.url, size: uploadData.size, mimeType: uploadData.mimeType, img: uploadImgBase64 || '', duration: duration }) });
+                    catalogCount++; up++;
+                }
+                pf.style.width='100%'; pt.textContent=`✅ ${up}/${tot} selesai`;
+                await new Promise(r=>setTimeout(r,50));
+            }catch(e){ console.error(e); toast(`Gagal: ${f.name}`, ''); }
+        }
+        setTimeout(async()=>{
+            closeUploadModal();
+            if(isPublic){ toast(`${catalogCount} lagu dipublikasikan!`, ''); setTimeout(()=> showView('catalog'), 1500); }
+            else { allTracks = await dbAll(TRK); applyFilter(); toast(`${up} lagu tersimpan!`, '💾'); }
+        }, 1200);
+    }
+    
+    function openUploadModal(){
+        document.getElementById('uploadModal').classList.add('active');
+        pending=[]; document.getElementById('uploadFileList').innerHTML='';
+        document.getElementById('uploadSubmitBtn').disabled=true;
+        document.getElementById('uploadProgress').classList.remove('active');
+        document.getElementById('addToCatalogCheck').checked=false;
+        uploadImgBase64 = null;
+        document.getElementById('uploadImgInput').value = '';
+        document.getElementById('uploadImgPreview').innerHTML = '🖼️';
+    }
+    function closeUploadModal(){document.getElementById('uploadModal').classList.remove('active');pending=[];}
+    const uZone=document.getElementById('uploadZone'),fIn=document.getElementById('fileInput');
+    uZone.addEventListener('dragover',e=>{e.preventDefault();uZone.classList.add('dragover');});
+    uZone.addEventListener('dragleave',()=>uZone.classList.remove('dragover'));
+    uZone.addEventListener('drop',e=>{e.preventDefault();uZone.classList.remove('dragover');hFiles(e.dataTransfer.files);});
+    fIn.addEventListener('change',e=>{hFiles(e.target.files);fIn.value='';});
+    function hFiles(fls){
+        for(const f of fls){
+            if(f.size > MAX_FILE_SIZE){ toast(`File "${f.name}" melebihi 4.5 MB!`, '❌'); continue; }
+            if(f.type.startsWith('audio/')||f.type.startsWith('video/')||/\.(mp3|wav|ogg|flac|aac|m4a|mp4|webm|mkv|avi|mov|wma|mid)$/i.test(f.name)){
+                if(!pending.find(x=>x.file.name===f.name&&x.file.size===f.size))pending.push({file:f,id:gid()});
+            }
+        }
+        rUList();
+    }
+    function rUList(){
+        const c=document.getElementById('uploadFileList');
+        c.innerHTML=pending.map((f,i)=>`<div class="upload-file-item"><div class="upload-file-item-info"><span>${f.file.type.startsWith('video/')?'🎬':''}</span><div><div class="upload-file-item-name">${f.file.name}</div><div class="upload-file-item-size">${fSize(f.file.size)} ${f.file.size > MAX_FILE_SIZE ? '<span style="color:var(--danger)">⚠️ Terlalu besar</span>' : ''}</div></div></div><button class="upload-file-remove" onclick="pending.splice(${i},1);rUList()">✕</button></div>`).join('');
+        document.getElementById('uploadSubmitBtn').disabled=pending.length===0;
+    }
+
+    async function remTrack(id){
+        if(!dbReady) return;
+        const t=allTracks.find(x=>x.id===id);if(!t)return;
+        if(!confirm(`Hapus "${t.title}"?`))return;
+        await dbDel(TRK,id);
+        if(currentTrack&&currentTrack.id===id){audio.pause();audio.src='';if(curUrl&&curUrl.startsWith('blob:'))URL.revokeObjectURL(curUrl);curUrl=null;currentTrack=null;isPlaying=false;document.getElementById('playerBar').style.display='none';}
+        favs.delete(id);recent=recent.filter(x=>x!==id);queue=queue.filter(x=>x.id!==id);renderQueue();
+        for(const p of pls){p.trackIds=p.trackIds.filter(x=>x!==id);await dbPut(PL,p).catch(()=>{});}
+        allTracks=await dbAll(TRK);pls=await dbAll(PL);showView(curView,curPlId);toast('Lagu dihapus','🗑️');
+    }
+    async function delAll(){
+        if(!dbReady) return;
+        if(!confirm('Hapus SEMUA lagu?'))return;
+        await dbClear(TRK);audio.pause();audio.src='';if(curUrl&&curUrl.startsWith('blob:'))URL.revokeObjectURL(curUrl);curUrl=null;currentTrack=null;isPlaying=false;document.getElementById('playerBar').style.display='none';
+        favs.clear();recent=[];queue=[];allTracks=[];showView('all');toast('Semua lagu dihapus');
+    }
+
+    function showCtx(e,id){
+        e.preventDefault(); ctxId=id; catalogCtxSong = null;
+        const m=document.getElementById('contextMenu'),t=allTracks.find(x=>x.id===id);
+        document.getElementById('contextLikeText').textContent=t&&favs.has(id)?'Hapus Fav':'Favorit';
+        m.style.left = Math.min(e.clientX, window.innerWidth - 200) + 'px';
+        m.style.top = Math.min(e.clientY, window.innerHeight - 300) + 'px';
+        m.classList.add('active');
+    }
+    document.addEventListener('click', (e) => {
+        const inMenu = e.target.closest('#contextMenu');
+        if (!inMenu) { document.getElementById('contextMenu').classList.remove('active'); ctxId = null; catalogCtxSong = null; }
+    });
+
+    function openPlaylistModal(){
+        const modal = document.getElementById('playlistModalOverlay');
+        const body = document.getElementById('playlistModalBody');
+        if(!pls.length){
+            body.innerHTML = `<div class="playlist-empty"><div class="playlist-empty-icon">📋</div><div class="playlist-empty-text">Belum ada playlist. Buat playlist baru dulu!</div></div><div class="playlist-create-new"><button class="playlist-create-btn" onclick="closePlaylistModal(); openNewPl();"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg> Buat Playlist Baru</button></div>`;
+        } else {
+            body.innerHTML = pls.map(p => `<div class="playlist-option" onclick="addToPl('${p.id}')"><div class="playlist-option-icon">${p.img ? `<img src="${p.img}">` : ''}</div><div class="playlist-option-info"><div class="playlist-option-name">${p.name}</div><div class="playlist-option-count">${p.trackIds.length} lagu</div></div></div>`).join('') + `<div class="playlist-create-new"><button class="playlist-create-btn" onclick="closePlaylistModal(); openNewPl();"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg> Buat Playlist Baru</button></div>`;
+        }
+        modal.classList.add('active');
+        document.getElementById('contextMenu').classList.remove('active');
+    }
+    function closePlaylistModal(){ document.getElementById('playlistModalOverlay').classList.remove('active'); }
+
+    async function addToPl(plId){
+        if(!dbReady) return;
+        let trackId = ctxId; 
+        let songTitle = "";
+        let isCatalogTrack = false;
+        
+        if(catalogCtxSong) {
+            songTitle = catalogCtxSong.title;
+            isCatalogTrack = true;
+            const exists = allTracks.find(t => t.url === catalogCtxSong.url);
+            if(exists) { 
+                trackId = exists.id; 
+            } else {
+                const newTrack = { 
+                    id: gid(), 
+                    title: catalogCtxSong.title, 
+                    artist: catalogCtxSong.artist, 
+                    album: catalogCtxSong.album || '-', 
+                    url: catalogCtxSong.url, 
+                    duration: catalogCtxSong.duration || 0, 
+                    fileSize: catalogCtxSong.size, 
+                    mimeType: catalogCtxSong.mimeType || 'audio/mpeg', 
+                    img: catalogCtxSong.img || '', 
+                    addedAt: Date.now(), 
+                    playCount: 0,
+                    isCatalog: true 
+                };
+                await dbPut(TRK, newTrack); 
+                allTracks = await dbAll(TRK); 
+                trackId = newTrack.id;
+            }
+        }
+        if(!trackId) { toast('Pilih lagu terlebih dahulu', '⚠️'); return; }
+        const pl = pls.find(p => p.id === plId); if(!pl) return;
+        if(pl.trackIds.includes(trackId)){ toast('Sudah ada di playlist ini','⚠️'); closePlaylistModal(); return; }
+        pl.trackIds.push(trackId); await dbPut(PL, pl); pls = await dbAll(PL);
+        if(curView === 'playlist' && curPlId === plId) showView('playlist', plId);
+        else if(curView === 'all') applyFilter();
+        toast(`✅ ${songTitle || 'Lagu'} ditambahkan ke "${pl.name}"`); closePlaylistModal();
+    }
+
+    function contextPlay(){ if(ctxId) playTrack(ctxId); else if(catalogCtxSong) playFromCatalog(catalogCtxSong); }
+    function contextPlayNext(){
+        if(!ctxId && !catalogCtxSong) return;
+        const song = ctxId ? allTracks.find(x=>x.id===ctxId) : catalogCtxSong; if(!song) return;
+        if(ctxId) { filteredTracks=filteredTracks.filter(x=>x.id!==ctxId); filteredTracks.splice(playIdx+1,0,song); playTrack(ctxId); } 
+        else { playFromCatalog(song); }
+    }
+    function contextAddToQueue(){
+        if(ctxId) {
+            addToQ({type: 'local', id: ctxId});
+        } else if(catalogCtxSong) {
+            addToQ({type: 'catalog', song: catalogCtxSong});
+        }
+    }
+    function contextToggleLike(){
+        if(ctxId) { favs.has(ctxId)?favs.delete(ctxId):favs.add(ctxId); if(currentTrack&&currentTrack.id===ctxId)updUI(); renderContent(); } 
+        else if(catalogCtxSong) { toggleLikeCatalog(catalogCtxSong); }
+    }
+    function contextDelete(){if(ctxId)remTrack(ctxId);}
+    function contextRename(){if(ctxId)openRename(ctxId);}
+    function showCatalogCtx(e, song){
+        e.preventDefault(); catalogCtxSong = song; ctxId = null;
+        const m = document.getElementById('contextMenu');
+        document.getElementById('contextLikeText').textContent = 'Favorit';
+        m.style.left = Math.min(e.clientX, window.innerWidth - 200) + 'px';
+        m.style.top = Math.min(e.clientY, window.innerHeight - 300) + 'px';
+        m.classList.add('active');
+    }
+    function toggleLikeCatalog(song){
+        let catalogFavs = JSON.parse(localStorage.getItem('catalog_favs') || '[]');
+        const exists = catalogFavs.find(s => s.url === song.url);
+        if(exists){ catalogFavs = catalogFavs.filter(s => s.url !== song.url); toast('Dihapus dari favorit', ''); } 
+        else { catalogFavs.push(song); toast('Ditambahkan ke favorit', '❤️'); }
+        localStorage.setItem('catalog_favs', JSON.stringify(catalogFavs));
+    }
+    async function playFromCatalog(song){
+        const consistentId = makeCatalogId(song.url);
+        currentTrack = { id: consistentId, title: song.title, artist: song.artist, album: song.album || '-', url: song.url, duration: song.duration || 0, img: song.img || '', isCatalog: true };
+        if(curUrl && curUrl.startsWith('blob:')){ URL.revokeObjectURL(curUrl); }
+        curUrl = song.url; audio.src = curUrl; audio.volume = muted ? 0 : vol;
+        try { await audio.play(); isPlaying = true; updUI(); showPB(); toast(`Memutar: ${song.title}`, '▶'); } 
+        catch(e) { console.error('Play error:', e); toast('Gagal memutar lagu', ''); }
+    }
+    function playFromCatalogIndex(index){ if(index >= 0 && index < publicCatalog.length) playFromCatalog(publicCatalog[index]); }
+    function showCatalogCtxIndex(e, index){ if(index >= 0 && index < publicCatalog.length) showCatalogCtx(e, publicCatalog[index]); }
+    function toggleLikeCatalogIndex(index){ if(index >= 0 && index < publicCatalog.length) toggleLikeCatalog(publicCatalog[index]); }
+    function addToLibraryFromCatalogIndex(index){ if(index >= 0 && index < publicCatalog.length) addToLibraryFromCatalog(publicCatalog[index]); }
+    function openNewPl(){document.getElementById('newPlModal').classList.add('active');document.getElementById('newPlName').value='';plImgData=null;document.getElementById('plImgPreview').innerHTML='';document.getElementById('plImgInput').value='';setTimeout(()=>document.getElementById('newPlName').focus(),100);}
+    function closeNewPl(){document.getElementById('newPlModal').classList.remove('active');plImgData=null;}
+    async function createPl(){
+        if(!dbReady) return;
+        const n=document.getElementById('newPlName').value.trim();
+        if(!n){toast('Masukkan nama','⚠️');return;}
+        await dbPut(PL,{id:gid(),name:n,trackIds:[],createdAt:Date.now(),img:plImgData||null});
+        pls=await dbAll(PL);renderPls();closeNewPl();toast(`Playlist "${n}" dibuat`,'');
+    }
+    async function delPlView(id){
+        if(!dbReady) return;
+        if(!id)return;const pl=pls.find(p=>p.id===id);if(!pl)return;if(!confirm(`Hapus "${pl.name}"?`))return;
+        await dbDel(PL,id);pls=await dbAll(PL);showView('all');toast('Playlist dihapus','🗑️');
+    }
+    function openRename(id){renameId=id;const t=allTracks.find(x=>x.id===id);if(!t)return;originalRenameVals={title:t.title,artist:t.artist||'',album:t.album||'',img:t.img||null};document.getElementById('renameTitle').value=t.title;document.getElementById('renameArtist').value=t.artist||'';document.getElementById('renameAlbum').value=t.album||'';trkImgData=t.img||null;document.getElementById('trkImgPreview').innerHTML=t.img?`<img src="${t.img}">`:'';document.getElementById('trkImgInput').value='';document.getElementById('renameModal').classList.add('active');setTimeout(()=>document.getElementById('renameTitle').focus(),100);}
+    function closeRename(){document.getElementById('renameTitle').value=originalRenameVals.title;document.getElementById('renameArtist').value=originalRenameVals.artist;document.getElementById('renameAlbum').value=originalRenameVals.album;trkImgData=originalRenameVals.img;document.getElementById('trkImgPreview').innerHTML=trkImgData?`<img src="${trkImgData}">`:'';document.getElementById('renameModal').classList.remove('active');renameId=null;originalRenameVals={};}
+    async function saveRename(){
+        if(!dbReady) return;
+        if(!renameId)return;const t=allTracks.find(x=>x.id===renameId);if(!t)return;
+        t.title=document.getElementById('renameTitle').value.trim()||t.title;t.artist=document.getElementById('renameArtist').value.trim()||'Unknown';t.album=document.getElementById('renameAlbum').value.trim()||'-';if(trkImgData)t.img=trkImgData;
+        await dbPut(TRK,t);allTracks=await dbAll(TRK);showView(curView,curPlId);closeRename();toast('Info diperbarui','✏️');
+    }
+    document.getElementById('newPlName').addEventListener('keydown',e=>{if(e.key==='Enter')createPl();});
+    document.getElementById('renameAlbum').addEventListener('keydown',e=>{if(e.key==='Enter')saveRename();});
+
+    async function renderCatalog(){
+        const a=document.getElementById('contentArea');
+        a.innerHTML=`<div class="hero-section"><div class="hero-art" style="background:linear-gradient(135deg,#8e44ad,#2c3e50);"></div><div class="hero-info"><h2>Katalog Global</h2><h1>Koleksi Publik</h1><p class="track-count">Lagu yang dibagikan oleh pengguna lain</p></div></div>
+        <div style="margin-bottom:16px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between;">
+            <input type="text" id="catalogSearch" class="search-input" placeholder="Cari judul atau artis..." style="flex:1; min-width:200px; max-width:400px;">
+            <div style="display:flex; gap:10px; align-items:center;">
+                <span id="lastSyncInfo" style="font-size:11px; color:var(--text-tertiary);"></span>
+                <button class="action-btn" onclick="manualSyncCatalog()" style="white-space:nowrap; font-size:12px;">🔄 Update Katalog</button>
+            </div>
+        </div>
+        <div id="catalogList" style="display:flex; flex-direction:column; gap:8px;"></div>`;
+        document.getElementById('catalogSearch').addEventListener('input', filterCatalog);
+        publicCatalog = await getCatalogCache();
+        if(publicCatalog.length > 0){ renderCatalogList(publicCatalog); updateLastSyncUI(publicCatalog[0].addedAt || Date.now()); } 
+        else { document.getElementById('catalogList').innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-tertiary);">Belum ada katalog. Jadilah yang pertama upload!</div>'; }
+        checkDailyAutoSync();
+    }
+    function renderCatalogList(list){
+        const el=document.getElementById('catalogList');
+        if(!list||list.length===0){ 
+            el.innerHTML=`<div style="text-align:center;padding:60px 20px;color:var(--text-tertiary);"><div style="font-size:48px;margin-bottom:12px;">🎵</div><div>Belum ada lagu di katalog</div><div style="font-size:12px;margin-top:8px;">Jadilah yang pertama upload!</div></div>`; 
+            return; 
+        }
+        el.innerHTML = list.map((song, index) => {
+            const imgDisplay = isValidBase64Image(song.img) ? `<img src="${song.img}" onerror="this.parentElement.innerHTML='🎵'">` : '🎵';
+            return `<div class="track-item" data-id="cat_${index}" ondblclick="playFromCatalogIndex(${index})" oncontextmenu="showCatalogCtxIndex(event, ${index})" style="grid-template-columns: 40px 20px 1fr 60px 100px;">
+                <div><span class="track-number">${index + 1}</span><div class="track-play-icon" onclick="event.stopPropagation(); playFromCatalogIndex(${index})"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div></div>
+                <div></div>
+                <div class="track-info"><div class="track-thumb">${imgDisplay}</div><div class="track-details"><div class="track-title" onclick="event.stopPropagation(); playFromCatalogIndex(${index})">${song.title}</div><div class="track-artist">${song.artist}</div></div></div>
+                <div class="track-duration">${fmt(song.duration || 0)}</div>
+                <div class="track-actions-wrap">
+                    <button class="track-act-btn" onclick="event.stopPropagation(); toggleLikeCatalogIndex(${index})" title="Favorit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></button>
+                    <button class="track-act-btn" onclick="event.stopPropagation(); addToLibraryFromCatalogIndex(${index})" title="Download ke Library"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 20h14v-2H5v2zm0-10h4v6h6v-6h4l-7-7-7 7z"/></svg></button>
+                </div>
+            </div>`;
+        }).join('');
+    }
+    function filterCatalog(){
+        const query=document.getElementById('catalogSearch')?.value.toLowerCase()||'';
+        if(!publicCatalog)return;
+        const filtered=publicCatalog.filter(song=>song.title.toLowerCase().includes(query)||song.artist.toLowerCase().includes(query));
+        renderCatalogList(filtered);
+    }
+    function updateLastSyncUI(timestamp){
+        const el = document.getElementById('lastSyncInfo');
+        if(!timestamp) { el.textContent = ''; return; }
+        const d = new Date(timestamp);
+        const timeStr = d.toLocaleDateString('id-ID', { day:'numeric', month:'short', year:'numeric' }) + ' ' + d.toLocaleTimeString('id-ID', { hour:'2-digit', minute:'2-digit' });
+        el.textContent = `Terakhir update: ${timeStr}`;
+    }
+    async function manualSyncCatalog(){
+        if(!dbReady) { toast('Database belum siap', '⚠️'); return; }
+        const listEl = document.getElementById('catalogList');
+        const btn = document.querySelector('button[onclick="manualSyncCatalog()"]');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '⏳ Checking...'; btn.disabled = true; listEl.style.opacity = '0.5';
+        try { await syncCatalogFromServer(true); toast('Katalog berhasil diperbarui!', '✅'); }
+        catch(e) { toast('Gagal update. Cek koneksi internet.', ''); }
+        finally { btn.innerHTML = originalText; btn.disabled = false; listEl.style.opacity = '1'; }
+    }
+    async function syncCatalogFromServer(showFeedback = false){
+        if (!dbReady) return;
+        try {
+            const headers = {};
+            if (currentCatalogETag) { headers['If-None-Match'] = currentCatalogETag; }
+            const res = await fetch(CATALOG_API_URL, { headers });
+            if (res.status === 304) { if (showFeedback) console.log('✅ Katalog sudah versi terbaru (304)'); return; }
+            if (!res.ok) throw new Error('Gagal fetch katalog');
+            const data = await res.json();
+            currentCatalogETag = res.headers.get('ETag');
+            publicCatalog = data.songs || [];
+            await saveCatalogToDB(publicCatalog);
+            if (curView === 'catalog') { renderCatalogList(publicCatalog); updateLastSyncUI(publicCatalog[0]?.addedAt || Date.now()); }
+            if (!showFeedback && curView !== 'catalog') { showCatalogBadge(); }
+        } catch (e) { console.warn('⚠️ Sync gagal:', e); if (showFeedback) toast('Gagal update katalog', '❌'); }
+    }
+    function showCatalogBadge(){
+        const navItem = document.querySelector('[data-view="catalog"]');
+        if (navItem && !navItem.querySelector('.badge')) {
+            const badge = document.createElement('span');
+            badge.className = 'badge';
+            badge.style.cssText = 'position:absolute;top:8px;right:8px;width:8px;height:8px;background:var(--accent);border-radius:50%;animation:pulse 1.5s infinite;';
+            navItem.style.position = 'relative';
+            navItem.appendChild(badge);
+        }
+    }
+    function startLiveCatalogSync() { stopLiveCatalogSync(); syncCatalogFromServer(false); catalogLiveTimer = setInterval(() => { syncCatalogFromServer(false); }, LIVE_CHECK_INTERVAL); }
+    function stopLiveCatalogSync() { if (catalogLiveTimer) { clearInterval(catalogLiveTimer); catalogLiveTimer = null; } }
+    function checkDailyAutoSync(){
+        const now = new Date();
+        const todayStr = now.toISOString().split('T')[0];
+        const lastAutoDate = localStorage.getItem('catalogAutoSyncDate');
+        const currentHour = now.getHours();
+        if(lastAutoDate !== todayStr && currentHour >= 12){
+            console.log('🕛 Trigger Auto-Sync Harian (12:00 PM)...');
+            syncCatalogFromServer(false);
+            localStorage.setItem('catalogAutoSyncDate', todayStr);
+        }
+    }
+    async function addToLibraryFromCatalog(song){
+        if(!dbReady) { toast('Database belum siap', '⚠️'); return; }
+        const exists = allTracks.find(t => t.url === song.url);
+        if (exists) { toast('Lagu ini sudah ada di library kamu!', '⚠️'); playTrack(exists.id); return; }
+        try {
+            const newTrack = { id: makeCatalogId(song.url), title: song.title, artist: song.artist, album: song.album || '-', url: song.url, duration: song.duration || 0, fileSize: song.size, mimeType: song.mimeType || 'audio/mpeg', img: song.img || '', addedAt: Date.now(), playCount: 0 };
+            await dbPut(TRK, newTrack); allTracks = await dbAll(TRK);
+            toast(`"${song.title}" berhasil ditambahkan ke library!`, '✅'); 
+            if(curView !== 'all') showView('all');
+        } catch (e) { console.error(e); toast('Gagal menyimpan ke library', '❌'); }
+    }
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { stopLiveCatalogSync(); } else { if (curView === 'catalog') { startLiveCatalogSync(); } } });
+    document.addEventListener('keydown', (e) => {
+        if(e.target.tagName === 'INPUT') return;
+        if(e.key === 'Escape'){ closeUploadModal(); closeNewPl(); closeRename(); closePlaylistModal(); closeSettingsModal(); if(document.getElementById('queuePanel').classList.contains('open')) toggleQueue(); }
+        switch(e.code){
+            case 'Space': e.preventDefault(); togglePP(); break;
+            case 'ArrowRight': if(e.shiftKey) playNext(); else if(audio.duration) audio.currentTime = Math.min(audio.duration, audio.currentTime + 5); break;
+            case 'ArrowLeft': if(e.shiftKey) playPrev(); else audio.currentTime = Math.max(0, audio.currentTime - 5); break;
+            case 'KeyM': toggleMute(); break;
+            case 'KeyS': toggleShuffle(); break;
+            case 'KeyR': toggleRepeat(); break;
+            case 'KeyL': if(currentTrack) toggleLike(); break;
+        }
+    });
+    if('mediaSession' in navigator){ navigator.mediaSession.setActionHandler('play',()=>togglePP()); navigator.mediaSession.setActionHandler('pause',()=>togglePP()); navigator.mediaSession.setActionHandler('previoustrack',()=>playPrev()); navigator.mediaSession.setActionHandler('nexttrack',()=>playNext()); }
+    audio.addEventListener('play',()=>{ if('mediaSession' in navigator && currentTrack) { navigator.mediaSession.metadata = new MediaMetadata({ title: currentTrack.title, artist: currentTrack.artist || 'Unknown', album: currentTrack.album || '' }); } });
+    setInterval(()=>{ localStorage.setItem('sp_fav',JSON.stringify([...favs])); localStorage.setItem('sp_rec',JSON.stringify(recent)); },3000);
+    window.addEventListener('beforeunload',()=>{ localStorage.setItem('sp_fav',JSON.stringify([...favs])); localStorage.setItem('sp_rec',JSON.stringify(recent)); });
+
+    // Settings Functions
+    function openSettingsModal() {
+        calculateStorage();
+        document.getElementById('settingsModal').classList.add('active');
+    }
+    function closeSettingsModal() {
+        document.getElementById('settingsModal').classList.remove('active');
+    }
+    async function calculateStorage() {
+        if(!dbReady) { document.getElementById('totalStorageUsed').textContent = 'Belum siap'; return; }
+        try {
+            const allCatalog = allTracks.filter(t => t.isCatalog);
+            const totalBytes = allCatalog.reduce((sum, t) => sum + (t.audioData ? t.audioData.byteLength : 0), 0);
+            document.getElementById('totalStorageUsed').textContent = fSize(totalBytes);
+        } catch(e) {
+            document.getElementById('totalStorageUsed').textContent = 'Gagal menghitung';
+        }
+    }
+    async function cleanCatalogCache() {
+        if(!dbReady) return;
+        const confirmed = confirm('Hapus semua cache lagu katalog yang tidak lagi digunakan di playlist manapun? Tindakan ini tidak dapat dibatalkan.');
+        if(!confirmed) return;
+
+        try {
+            const playlists = await dbAll(PL);
+            const usedTrackIds = new Set();
+            playlists.forEach(pl => {
+                if(pl.trackIds) {
+                    pl.trackIds.forEach(id => usedTrackIds.add(id));
+                }
+            });
+
+            const allCatalogTracks = allTracks.filter(t => t.isCatalog === true);
+            let cleanedCount = 0;
+
+            for(const track of allCatalogTracks) {
+                if(!usedTrackIds.has(track.id)) {
+                    await dbDel(TRK, track.id);
+                    cleanedCount++;
+                }
+            }
+
+            allTracks = await dbAll(TRK);
+            showView(curView, curPlId);
+            calculateStorage();
+            toast(`${cleanedCount} cache lagu katalog dibersihkan`, '🧹');
+        } catch(err) {
+            console.error('Cleanup error:', err);
+            toast('Gagal membersihkan cache', '❌');
+        }
+    }
+
+    // ============================================
+    // 📱 MOBILE FUNCTIONS
+    // ============================================
+    function toggleMobileMenu() {
+        const sidebar = document.querySelector('.sidebar');
+        const overlay = document.getElementById('mobileOverlay');
+        
+        sidebar.classList.toggle('mobile-open');
+        overlay.classList.toggle('active');
+        
+        if (sidebar.classList.contains('mobile-open')) {
+            document.body.style.overflow = 'hidden';
+        } else {
+            document.body.style.overflow = '';
+        }
+    }
+
+    // Close mobile menu saat nav item diklik
+    document.querySelectorAll('.nav-item, .playlist-item').forEach(item => {
+        item.addEventListener('click', () => {
+            if (window.innerWidth <= 768) {
+                toggleMobileMenu();
+            }
+        });
+    });
+
+    // Close mobile menu saat resize ke desktop
+    window.addEventListener('resize', () => {
+        if (window.innerWidth > 768) {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.getElementById('mobileOverlay');
+            sidebar.classList.remove('mobile-open');
+            overlay.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+    });
+
+    // Long press untuk context menu di mobile
+    let longPressTimer;
+    document.querySelectorAll('.track-item').forEach(item => {
+        item.addEventListener('touchstart', function(e) {
+            longPressTimer = setTimeout(() => {
+                const trackId = this.getAttribute('data-id');
+                if (trackId) {
+                    const rect = this.getBoundingClientRect();
+                    const fakeEvent = {
+                        preventDefault: () => {},
+                        clientX: rect.left + rect.width / 2,
+                        clientY: rect.top + rect.height / 2
+                    };
+                    showCtx(fakeEvent, trackId);
+                }
+            }, 500);
+        });
+        
+        item.addEventListener('touchend', () => {
+            clearTimeout(longPressTimer);
+        });
+        
+        item.addEventListener('touchmove', () => {
+            clearTimeout(longPressTimer);
+        });
+    });
+
+    (async () => {
+        try {
+            await initDB();
+            allTracks = await dbAll(TRK);
+            pls = await dbAll(PL);
+            try { favs = new Set(JSON.parse(localStorage.getItem('sp_fav') || '[]')); } catch(e) { favs = new Set(); }
+            try { recent = JSON.parse(localStorage.getItem('sp_rec') || '[]'); } catch(e) { recent = []; }
+            showView('all');
+        } catch(e) {
+            console.error('❌ Gagal inisialisasi:', e);
+            toast('Gagal memuat database. Refresh halaman.', '❌');
+        }
+    })();
+    </script>
+
+<script src="./script.js"></script></body></html>
